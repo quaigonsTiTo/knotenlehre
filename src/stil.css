@@ -1,0 +1,451 @@
+/* Gelb, Hellblau und Rot erklären den Knoten und haben nur diese Bedeutung.
+   Knöpfe, Menüs und Stände bleiben in Marineblau und Weiß. */
+:root {
+  color-scheme: light dark;
+  --tiefsee: #0b2f4f;
+  --marine: #0b2540;
+  --tief-linie: #2c5273;
+  --tief-leise: #b9cddd;
+  --grund: light-dark(#eef3f6, #0a1c2e);
+  --schrift: light-dark(#0b2540, #ffffff);
+  --leise: light-dark(#4a6075, #a9bfd0);
+  --linie: light-dark(#c5d3dd, #274866);
+  --leiste: light-dark(#ffffff, #0f2a42);
+  --knopf: light-dark(#0b2540, #ffffff);
+  --auf-knopf: light-dark(#ffffff, #0b2540);
+  --wasser1: light-dark(#c9dbe5, #12344f);
+  --wasser2: light-dark(#dbe7ee, #0e2840);
+  --schmal: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --links: max(20px, env(safe-area-inset-left));
+  --rechts: max(20px, env(safe-area-inset-right));
+}
+* { box-sizing: border-box; min-width: 0; }
+html { height: 100%; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--grund);
+  color: var(--schrift);
+  font: 16px/1.4 Barlow, Arial, sans-serif;
+  overflow-x: clip;
+}
+h1, h2, p, ol { margin: 0; }
+h1, h2 { text-wrap: balance; }
+strong, b { font-weight: 600; }
+small { font-size: 15px; color: var(--leise); }
+a { color: inherit; }
+svg { flex: none; display: block; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #7fb4de; outline-offset: 2px; }
+[tabindex='-1']:focus-visible { outline: none; }
+.leise { font-size: 15px; color: var(--leise); }
+.mitte { text-align: center; }
+
+/* ---------- Knöpfe ---------- */
+.knopf {
+  min-height: 56px;
+  padding: 6px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--knopf);
+  border-radius: 6px;
+  background: var(--knopf);
+  color: var(--auf-knopf);
+  font: 600 18px/1.2 Barlow, Arial, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.knopf.neben, .knopf.klein { background: transparent; color: var(--schrift); }
+.knopf.klein { min-height: 48px; padding: 4px 6px; font-size: 16px; }
+.knopf.klein[aria-pressed='true'] { background: var(--knopf); color: var(--auf-knopf); }
+.knopf.hell { background: #fff; color: var(--marine); border-color: #fff; }
+.knopf:disabled { opacity: 0.45; cursor: default; }
+.knopf:active:not(:disabled) { transform: translateY(1px); }
+
+.wahl {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border: 2px solid var(--knopf);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.wahl button {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: var(--leiste);
+  color: var(--schrift);
+  font: 600 16px/1.1 Barlow, Arial, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.wahl button:focus-visible { outline-offset: -5px; }
+.wahl button[aria-pressed='true'] { background: var(--knopf); color: var(--auf-knopf); }
+.wahl.lage { flex: 1; }
+.wahl.lage button[aria-pressed='true'] { background: #ffc81f; color: var(--marine); }
+.wahl.lage button[data-wert='unten'][aria-pressed='true'] { background: #c4e4ff; }
+
+.zwei, .drei { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.zwei > :only-child { grid-column: 1 / -1; }
+.abstand { margin-top: 18px; }
+.unten { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+
+/* ---------- Kopfzeile ---------- */
+.kopf {
+  flex: none;
+  min-height: calc(60px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--tiefsee);
+  color: #fff;
+}
+.kopf h1 { flex: 1; font-size: 20px; line-height: 1.2; font-weight: 600; }
+.kopf .knopf { min-height: 44px; padding: 0 12px; }
+.kopf .knopf:not(.hell) { background: transparent; color: #fff; border-color: var(--tief-leise); }
+.kopf .knopf[aria-pressed='true'] { background: #fff; color: var(--marine); border-color: #fff; }
+.kopf .knopf.hell { background: transparent; color: #fff; border-color: var(--tief-leise); }
+.zurueck { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #fff; }
+.zaehler { font-size: 18px; font-weight: 600; white-space: nowrap; }
+
+/* ---------- Übungen: Bühne oben, Bedienung unten ---------- */
+.uebung {
+  height: 100dvh;
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  background: var(--tiefsee);
+}
+.buehne {
+  flex: 1 1 0;
+  min-height: 200px;
+  position: relative;
+  overflow: hidden;
+  background: var(--tiefsee);
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.buehne canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.buehne.drehbar { touch-action: none; cursor: grab; }
+.legeflaeche { touch-action: none; cursor: crosshair; }
+.buehnenhinweis {
+  position: absolute;
+  left: var(--links);
+  top: 4px;
+  width: 132px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--tief-leise);
+  pointer-events: none;
+}
+.buehnenhinweis.rechts { left: auto; right: var(--rechts); text-align: right; }
+.legende {
+  flex: none;
+  min-height: 44px;
+  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--tief-linie);
+  background: var(--tiefsee);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+.legende span { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.schild { padding: 0 8px; line-height: 24px; color: var(--marine); }
+.schild.oben { background: #ffc81f; }
+.schild.unten { background: #c4e4ff; }
+.probe-ende { width: 26px; height: 12px; border-radius: 6px; background: #e8402f; }
+.probe-weg { width: 26px; height: 4px; border-radius: 2px; background: #fff; }
+
+.feldhalter { flex: none; display: flex; }
+.feld {
+  flex: 1;
+  padding: 14px var(--rechts) calc(16px + env(safe-area-inset-bottom)) var(--links);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--grund);
+}
+.uebung > .feld { flex: none; }
+.feld h2 { font: 600 40px/1.05 var(--schmal); }
+.feld h2 + p { margin-top: 6px; font-size: 18px; line-height: 1.35; }
+.feld > h2 + p { margin-top: -6px; }
+.hinweis { min-height: 2.7em; line-height: 1.35; }
+.lagezeile { display: flex; align-items: center; gap: 12px; }
+.lagezeile > span { flex: none; font-weight: 600; }
+.schritttext { min-height: 2.6em; font-size: 20px; line-height: 1.3; font-weight: 500; }
+.spielzeile { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 10px; }
+
+.schrittbalken { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: -10px 0; }
+.schrittbalken button { height: 30px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; }
+.schrittbalken button::before {
+  content: '';
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--knopf) 0 0) 0 / calc(var(--fuellung, 0) * 100%) 100% no-repeat var(--linie);
+}
+
+.runden { flex: none; margin: 0 var(--rechts) 8px var(--links); border-color: var(--tief-leise); }
+.runden button { background: transparent; color: #fff; font-size: 15px; min-height: 40px; }
+.runden button[aria-pressed='true'] { background: #fff; color: var(--marine); }
+.ansage { font: 600 32px/1.05 var(--schmal); text-wrap: balance; }
+.merk { margin-top: 8px; font-size: 18px; }
+/* Den nächsten Weg zeigt nur die Runde mit voller Hilfe */
+.mitmachen:not(.mitweg) .legende span + span { display: none; }
+.mitmachen .feld { min-height: min(330px, 46dvh); }
+.riesig {
+  flex: 1;
+  min-height: 84px;
+  font: 600 32px/1 var(--schmal);
+  position: relative;
+  overflow: hidden;
+}
+.riesig.laeuft::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 6px;
+  width: 100%;
+  background: currentColor;
+  transform-origin: left;
+  animation: ablaufen var(--dauer) linear both;
+}
+@keyframes ablaufen { from { transform: scaleX(0); } }
+
+.schrittliste { padding-left: 1.3em; font-size: 18px; line-height: 1.35; }
+.schrittliste li + li { margin-top: 4px; }
+
+/* ---------- Seiten mit Text ---------- */
+.blatt { min-height: 100dvh; display: flex; flex-direction: column; background: var(--grund); }
+.textseite {
+  flex: 1;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 18px var(--rechts) calc(20px + env(safe-area-inset-bottom)) var(--links);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.textseite p { font-size: 18px; }
+.textseite p.leise { font-size: 15px; }
+.textseite h2 { font: 600 30px/1.1 var(--schmal); }
+.textseite * + h2 { margin-top: 14px; }
+.textseite h2.gross { font-size: 36px; line-height: 1.05; }
+.knotenbild { position: absolute; inset: 0; }
+.knotenbild canvas { width: 100%; height: 100%; display: block; }
+.vergleich { display: grid; gap: 14px; }
+.vergleich button, .fehlerbild, .loesungsbild {
+  position: relative;
+  height: 250px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--tiefsee);
+}
+.vergleich button { cursor: pointer; }
+.vergleich button > span { position: absolute; left: 14px; top: 10px; color: #fff; font: 600 40px/1 var(--schmal); }
+.checkliste label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linie);
+  font-size: 18px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.checkliste input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: var(--knopf); }
+.standzeile { display: flex; align-items: center; gap: 10px; }
+article { display: grid; gap: 8px; }
+article + article { margin-top: 14px; }
+.meldung:empty { display: none; }
+.meldung { font-weight: 600; }
+.einstellung { display: grid; gap: 8px; }
+.einstellung > div:first-child { display: flex; flex-direction: column; }
+.kasten { padding: 12px 14px; border: 2px solid var(--schrift); border-radius: 6px; }
+
+/* ---------- Übersichten ---------- */
+.mitnav { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.hauptnavigation {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  height: calc(76px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--leiste);
+  border-top: 1px solid var(--linie);
+}
+.hauptnavigation a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: -1px;
+  border-top: 3px solid transparent;
+  color: var(--leise);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.hauptnavigation a[aria-current] { color: var(--schrift); border-top-color: currentColor; font-weight: 600; }
+.hauptnavigation a:focus-visible { outline-offset: -4px; }
+
+.liste { width: 100%; max-width: 640px; margin: 0 auto; padding: 14px var(--rechts) 20px var(--links); }
+.liste > .leise { margin-top: 12px; }
+.zwischentitel { font-size: 16px; font-weight: 600; color: var(--leise); }
+.zeile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--linie);
+  text-decoration: none;
+}
+.zeile + .zwischentitel { margin-top: 14px; }
+.zeilentext { flex: 1; display: flex; flex-direction: column; }
+.zeilentext strong { font-size: 18px; line-height: 1.3; }
+.zeilentext small { line-height: 1.3; }
+.stufe { min-height: 74px; }
+.nummer { width: 22px; font: 600 40px/1 var(--schmal); }
+.zweck { font-size: 18px; }
+
+.held {
+  position: relative;
+  height: clamp(360px, 61dvh, 560px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(24px + env(safe-area-inset-top)) var(--rechts) 20px var(--links);
+  background: var(--tiefsee);
+  color: #fff;
+  overflow: hidden;
+}
+.held > :not(.knotenbild) { position: relative; }
+.held h1 { font: 600 72px/0.95 var(--schmal); }
+.held p { margin-top: 10px; width: 160px; font-size: 18px; }
+
+.knotenkopf { position: relative; height: calc(292px + env(safe-area-inset-top)); background: var(--tiefsee); color: #fff; overflow: hidden; }
+.knotenkopf .knotenbild { top: calc(42px + env(safe-area-inset-top)); }
+.knotenkopf .zurueck, .knotenkopf h1 { position: absolute; top: calc(8px + env(safe-area-inset-top)); }
+.knotenkopf .zurueck { left: max(6px, env(safe-area-inset-left)); }
+.knotenkopf h1 { left: calc(max(6px, env(safe-area-inset-left)) + 48px); font: 600 48px/44px var(--schmal); }
+
+.kurs { position: relative; flex: 1; min-height: 768px; }
+.seekarte { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tief1 { fill: var(--wasser1); }
+.tief2 { fill: var(--wasser2); }
+.kursbahn { position: relative; max-width: 640px; height: 712px; margin: 0 auto; }
+.kursbahn > * { position: absolute; }
+.strecke { left: 0; top: 0; }
+.kursbahn h1 { left: 20px; top: 20px; font: 600 48px/1 var(--schmal); }
+.kursbahn > p { left: 20px; top: 70px; }
+.kursbahn h2 { left: 92px; font-size: 15px; font-weight: 600; color: var(--leise); }
+.boje { left: 0; right: 0; height: 60px; text-decoration: none; }
+.boje svg { position: absolute; left: var(--x); top: 16px; }
+.boje > span { position: absolute; left: 92px; right: 12px; top: 7px; display: flex; flex-direction: column; }
+.boje strong { font-size: 18px; line-height: 1.3; }
+.boje small { line-height: 1.3; }
+
+.plankopf { background: var(--tiefsee); color: #fff; }
+.plankopf > * { max-width: 600px; margin-inline: auto; }
+.plankopf { padding: calc(24px + env(safe-area-inset-top)) var(--rechts) 22px var(--links); }
+.plankopf h1 { font-size: 18px; font-weight: 600; }
+.plankopf p { margin-top: 12px; font-size: 18px; }
+.plankopf .planansage { font: 600 46px/1 var(--schmal); text-wrap: balance; }
+.plan { list-style: none; padding: 6px 0 0; }
+.plan li { position: relative; display: flex; gap: 16px; padding-bottom: 20px; }
+.plan li:not(:last-child)::before { content: ''; position: absolute; left: 13px; top: 28px; bottom: 0; border-left: 2px dashed currentColor; }
+.plan li > span { display: flex; flex-direction: column; }
+.plan li strong, .plan li a { font-size: 18px; font-weight: 600; }
+
+/* ---------- Aufgabe und Installation ---------- */
+.aufgabe { min-height: 100dvh; display: flex; flex-direction: column; background: var(--tiefsee); color: #fff; }
+.aufgabe h2 { margin: 12px var(--rechts) 20px var(--links); font: 600 48px/1 var(--schmal); }
+.aufgabe > svg { width: 100%; max-height: 36dvh; }
+.aufgabe section {
+  flex: 1;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px var(--rechts) calc(24px + env(safe-area-inset-bottom)) var(--links);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.aufgabe .knopf { background: transparent; color: #fff; border-color: var(--tief-leise); min-height: 60px; font-size: 20px; }
+.aufgabe section > button.knopf { justify-content: flex-start; }
+.wahlfrage { margin-bottom: 4px; font-size: 18px; }
+.installation ol { list-style: none; padding: 0; margin: 10px 0 auto; display: grid; gap: 18px; font-size: 18px; line-height: 1.35; }
+.installation li { display: flex; gap: 14px; align-items: flex-start; }
+.taste { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 2px solid var(--tief-leise); border-radius: 6px; }
+
+/* ---------- Kleine Handys ---------- */
+@media (max-height: 740px) and (orientation: portrait) {
+  .kopf { min-height: calc(50px + env(safe-area-inset-top)); }
+  .legende { min-height: 36px; }
+  .feld { gap: 8px; padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .feld .knopf { min-height: 48px; }
+  .feld .knopf.klein { min-height: 44px; }
+  .feld .riesig { min-height: 64px; font-size: 28px; }
+  .feld h2 { font-size: 32px; }
+  .ansage { font-size: 27px; }
+  .merk { font-size: 16px; }
+  .schritttext { font-size: 18px; }
+  .hinweis { font-size: 15px; }
+  .mitmachen .feld { min-height: 250px; }
+  .aufgabe h2 { font-size: 40px; margin-top: 4px; }
+}
+
+/* ---------- Querformat und große Bildschirme: Bühne links, Bedienung rechts ---------- */
+@media (min-width: 800px), (orientation: landscape) and (max-height: 520px) {
+  .uebung {
+    min-height: 0;
+    display: grid;
+    grid-template: 'kopf kopf' auto 'buehne runden' auto 'buehne feld' 1fr 'legende feld' auto / minmax(0, 1fr) minmax(320px, 400px);
+  }
+  .uebung > .kopf { grid-area: kopf; }
+  .uebung > .buehne { grid-area: buehne; min-height: 0; }
+  .uebung > .legende { grid-area: legende; justify-content: flex-start; gap: 24px; }
+  .uebung > .runden { grid-area: runden; margin: 0; border-radius: 0; }
+  .uebung > .feld, .uebung > .feldhalter { grid-area: feld; overflow-y: auto; }
+  .riesig { flex: none; }
+  .feld .unten { margin-top: 8px; }
+  .held p { width: 260px; }
+  .vergleich { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .aufgabe h2 { width: 100%; max-width: 640px; margin-inline: auto; padding: 0 var(--rechts) 0 var(--links); }
+}
+@media (min-width: 800px) {
+  .held .heldtext, .held .knopf { width: 100%; max-width: 600px; margin-inline: auto; }
+  .riesig { min-height: 110px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .kopf { min-height: 48px; }
+  .feld { gap: 8px; padding-top: 10px; }
+  .feld .knopf { min-height: 46px; }
+  .held { height: calc(100dvh - 76px); min-height: 270px; }
+  .aufgabe > svg { display: none; }
+}
