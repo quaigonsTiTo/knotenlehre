@@ -1,7 +1,7 @@
 import { knotenbild } from '../ansicht/buehne';
 import { eintrag, KATALOG } from '../daten/knoten';
 import { installationAnbieten, istApple, offlineStand } from '../geraet';
-import { anstehend, prognose, type Aufgabe } from '../kern/lernplan';
+import { anstehend, naechsteUebung, prognose, type Aufgabe } from '../kern/lernplan';
 import { PROBEN, status } from '../kern/lernstand';
 import { tagAus, tagText } from '../kern/zeit';
 import { einstellungen, eintraege, ereignisse, gesichert, heute, speicherbar, termine, verlauf } from '../stand';
@@ -65,9 +65,36 @@ export function prognosetext(): { satz: string; dazu: string } | null {
   }
 }
 
+/** Kurzer Stand für die Übersicht aller Knoten */
+function standKurz(id: string) {
+  const v = verlauf(id);
+  const s = status(v);
+  if (naechsteUebung(v, heute()) === 'probe') return 'Probe ist dran';
+  if (s === 'In Übung') return v.stufe2 === null ? (v.runde ? 'Am Tau' : 'Am Bildschirm') : `${v.bestanden.length} von ${PROBEN} Proben`;
+  return s === 'Neu' && v.vorfuehrungen ? 'Angesehen' : s;
+}
+
+function uebersicht() {
+  const sitzen = eintraege().filter(({ verlauf: v }) => status(v) === 'Sitzt').length;
+  return [
+    h('h2', { class: 'fortschritt' }, `${sitzen} von ${KATALOG.length} Knoten ${sitzen === 1 ? 'sitzt' : 'sitzen'}`),
+    h(
+      'ul',
+      { class: 'alle' },
+      ...KATALOG.map((k) => {
+        const inhalt = [
+          standzeichen(k.knoten ? status(verlauf(k.id)) : 'Folgt'),
+          h('span', {}, h('strong', {}, k.kurz ?? k.name), h('small', {}, k.knoten ? standKurz(k.id) : 'Folgt')),
+        ];
+        return h('li', {}, k.knoten ? h('a', { href: `#/knoten/${k.id}` }, ...inhalt) : h('div', {}, ...inhalt));
+      }),
+    ),
+  ];
+}
+
 export function heuteSeite(): Seite {
   const liste = anstehend(eintraege(), heute());
-  const [dran, ...rest] = liste;
+  const dran = liste[0];
   const id = dran?.id ?? eintraege()[0].id;
   const e = eintrag(id)!;
   const naechste = eintraege()
@@ -76,7 +103,7 @@ export function heuteSeite(): Seite {
     .sort((a, b) => a - b)[0];
   const a = dran
     ? ansage(dran)
-    : { text: `Heute steht nichts an. Nächste Probe ${datumMitAm(naechste)}.`, knopf: 'Trotzdem frei üben', ziel: '#/ueben' };
+    : { text: `Nächste Probe ${datumMitAm(naechste)}.`, knopf: 'Trotzdem frei üben', ziel: '#/ueben' };
 
   const brauchtTau = dran?.uebung === 'mitmachen' || dran?.uebung === 'probe';
 
@@ -98,7 +125,7 @@ export function heuteSeite(): Seite {
 
   const p = prognosetext();
   return {
-    titel: 'Heute',
+    titel: 'Start',
     el: h(
       'div',
       { class: 'blatt mitnav' },
@@ -108,24 +135,21 @@ export function heuteSeite(): Seite {
         knotenbild(
           e.knoten!.kurve,
           `${e.name} aus hellem Tau, das lose Ende ist rot`,
-          { dreh: 0.35, neig: 0.12, roll: -0.45, zoom: 1.05, x: -0.15, y: 0.95 },
+          { dreh: 0.35, neig: 0.12, roll: -0.45, zoom: 1.15, x: 0, y: 0.5 },
           einstellungen().linkshaendig,
         ),
-        h('div', { class: 'heldtext' }, h('h1', { tabindex: -1 }, e.name), h('p', {}, a.text)),
+        h('div', { class: 'heldtext' }, h('span', {}, dran ? 'Als Nächstes' : 'Für heute fertig'), h('h1', { tabindex: -1 }, e.name), h('p', {}, a.text)),
         verweis(a.knopf, a.ziel, 'hell'),
       ),
       h(
         'main',
         { class: 'liste' },
         ...hinweise,
-        h('h2', { class: 'zwischentitel' }, rest.length ? 'Danach' : 'Außerdem'),
-        ...rest.slice(0, 2).map((r) => {
-          const b = ansage(r);
-          return zeile(standzeichen(status(verlauf(r.id))), eintrag(r.id)!.name, b.text, b.ziel);
-        }),
+        ...uebersicht(),
         brauchtTau
           ? zeile(zeichen('knoten', 28), 'Kein Tau zur Hand?', 'Am Bildschirm frei weiterüben', '#/ueben')
           : zeile(zeichen('knoten', 28), 'Frei üben', 'Zufällige Aufgabe am Bildschirm, jederzeit', '#/ueben'),
+        zeile(zeichen('frage', 28), 'So funktioniert es', 'Die vier Schritte und die Proben', '#/anleitung'),
         h(
           'p',
           { class: 'leise' },

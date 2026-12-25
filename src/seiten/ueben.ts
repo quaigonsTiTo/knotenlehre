@@ -1,8 +1,10 @@
 // Stufe 4, ohne Tau möglich: Die App stellt eine Aufgabe von Bord, man wählt den Knoten und legt ihn
 import { eintrag, KATALOG, type Katalogeintrag } from '../daten/knoten';
+import { SATZ, wofuer } from '../daten/sprechtexte';
 import type { Bordaufgabe, Knoten } from '../daten/typen';
 import { losen } from '../kern/lernplan';
 import { eintraege, heute } from '../stand';
+import { sprich, stumm, vorbereiten, vorleseschalter } from '../vorlesen';
 import { h, knopf, kopf, svg, verweis, type Seite } from '../ui';
 import { legen } from './legen';
 
@@ -48,7 +50,10 @@ export function ueben(): Seite {
   let ersterAnlauf = true;
   let danach: Seite | null = null;
 
-  const meldung = h('p', { class: 'wahlfrage', role: 'status' }, 'Welchen Knoten nimmst du?');
+  const meldung = h('p', { class: 'wahlfrage', role: 'status' }, SATZ.welcherKnoten);
+  let ansage: string[] = [aufgabe.frage, SATZ.welcherKnoten];
+  vorbereiten([...ansage, SATZ.passtNicht, SATZ.nochEinmal, ...KATALOG.filter((k) => auswahl.includes(k.id)).map(wofuer)]);
+  void sprich(...ansage);
   const el = h('div', { class: 'aufgabe' });
   // Reihenfolge wie im Katalog, damit die Lage nichts verrät
   const knoepfe = KATALOG.filter((k) => auswahl.includes(k.id)).map((k) => {
@@ -56,6 +61,7 @@ export function ueben(): Seite {
       k.name,
       () => {
         if (k.id === id) {
+          stumm();
           danach = legen(e, { gefuehrt: false, wahlRichtig: ersterAnlauf });
           el.replaceWith(danach.el);
           danach.el.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
@@ -63,7 +69,9 @@ export function ueben(): Seite {
         }
         ersterAnlauf = false;
         b.disabled = true;
-        meldung.textContent = `Hier passt er nicht. ${k.name}: ${k.wofuer}. Wähl noch einmal.`;
+        ansage = [SATZ.passtNicht, wofuer(k), SATZ.nochEinmal];
+        meldung.textContent = ansage.join(' ');
+        void sprich(...ansage);
       },
       'hell',
     );
@@ -71,12 +79,12 @@ export function ueben(): Seite {
   });
   const bild = BILDER[aufgabe.bild];
   el.append(
-    kopf('Freies Üben', '#/heute'),
+    kopf('Freies Üben', '#/heute', vorleseschalter(() => ansage)),
     h('h2', {}, aufgabe.frage),
     svg(`<svg role="img" aria-label="${bild.text}" viewBox="0 0 390 250" fill="none">${bild.svg}</svg>`) as unknown as HTMLElement,
     h('section', {}, meldung, ...knoepfe),
   );
-  return { titel: 'Freies Üben', el, ende: () => danach?.ende?.() };
+  return { titel: 'Freies Üben', el, ende: () => (stumm(), danach?.ende?.()) };
 }
 
 const nochNichts = (): Seite => ({
