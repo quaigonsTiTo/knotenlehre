@@ -1,4 +1,4 @@
-// Installation, Offline-Betrieb, Bildschirm wach halten und Vorlesen
+// Installation, Offline-Betrieb, Bildschirm wach halten
 
 interface Installationsfrage extends Event {
   prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -88,21 +88,3 @@ export function wachHalten(): () => void {
     void sperre?.release();
   };
 }
-
-export const kannVorlesen = () => 'speechSynthesis' in window;
-export function vorlesen(text: string) {
-  if (!kannVorlesen()) return;
-  speechSynthesis.cancel();
-  const satz = new SpeechSynthesisUtterance(text);
-  satz.lang = 'de-DE';
-  const stimme = speechSynthesis
-    .getVoices()
-    .filter((v) => v.lang.replace('_', '-').startsWith('de'))
-    .sort((a, b) => Number(b.localService) - Number(a.localService))[0];
-  if (stimme) satz.voice = stimme;
-  satz.rate = 0.95;
-  speechSynthesis.speak(satz);
-}
-export const stumm = () => {
-  if (kannVorlesen()) speechSynthesis.cancel();
-};
