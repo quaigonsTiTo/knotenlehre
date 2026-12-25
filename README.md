@@ -16,6 +16,8 @@ Die Datei ist öffentlich. Namen, Hafen und Einwahllink gehören nicht hinein.
 
 Texte, Checkliste, Schritte und Verlauf des Palsteks stehen in [`src/daten/palstek.ts`](src/daten/palstek.ts). Ändert sich ein Handgriff wesentlich, wird dort `fassung` um eins erhöht und `aenderung` ausgefüllt. Die App setzt den Knoten dann bei allen auf „In Übung“ zurück und nennt den Grund.
 
+Die eingesprochenen Sätze liegen in [`src/ton`](src/ton), die Datei `texte.json` ordnet sie den Texten zu. Ändert sich ein Schritttext, passt die Aufnahme nicht mehr. Dann schlägt der Test an, bis der Satz neu aufgenommen oder aus `texte.json` gestrichen ist. Gestrichene Sätze liest die Stimme des Geräts vor.
+
 ## Auf dem eigenen Rechner starten
 
 Voraussetzung ist Node.js ab Version 22.
