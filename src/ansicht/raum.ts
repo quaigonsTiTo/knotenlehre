@@ -1,12 +1,16 @@
 // Räumliche Ansicht mit three.js. Es gibt genau eine Szene, die Seiten hängen deren Zeichenfläche bei sich ein.
 import {
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
   Color,
   Curve,
+  CylinderGeometry,
   DirectionalLight,
+  Group,
   HemisphereLight,
+  LatheGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -16,10 +20,12 @@ import {
   SphereGeometry,
   SRGBColorSpace,
   TubeGeometry,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
-import type { Kurve } from '../kern/kurve';
+import { HORN } from '../kern/klampe';
+import type { Ausschnitt, Kurve } from '../kern/kurve';
 import { AUSSCHNITT } from './zeichnung';
 
 const RADIUS = 0.2;
@@ -36,6 +42,7 @@ export interface Blick {
   x: number;
   y: number;
   mitteY: number;
+  ausschnitt?: Ausschnitt;
 }
 export const VORN: Blick = { dreh: 0, neig: 0, roll: 0, zoom: 1, x: 0, y: 0, mitteY: AUSSCHNITT.mitteY };
 
@@ -82,6 +89,24 @@ function schlagung() {
   return t;
 }
 
+/** Klampe: zwei Hörner auf zwei Füßen, von oben gesehen quer im Bild */
+function klampe() {
+  const metall = new MeshStandardMaterial({ color: '#b9c6d2', roughness: 0.35, metalness: 0.25 });
+  const profil = [[0, 0], [0.1, 0.03], [0.16, 0.12], [0.19, 0.6], [0.26, 2.6], [0.26, HORN]];
+  const halb = profil.map(([r, y]) => new Vector2(r, y - HORN));
+  const horn = new Mesh(new LatheGeometry([...halb, ...halb.toReversed().map((q) => new Vector2(q.x, -q.y))], 20), metall);
+  horn.rotation.z = Math.PI / 2;
+  const fuss = (x: number) => {
+    const m = new Mesh(new CylinderGeometry(0.24, 0.32, 1.2, 20), metall);
+    m.rotation.x = Math.PI / 2;
+    m.position.set(x, 0, -0.6);
+    return m;
+  };
+  const platte = new Mesh(new BoxGeometry(2.6, 1, 0.14), metall);
+  platte.position.z = -1.25;
+  return new Group().add(horn, fuss(-0.6), fuss(0.6), platte);
+}
+
 class Raum {
   readonly canvas = document.createElement('canvas');
   private readonly renderer = new WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true });
@@ -96,6 +121,7 @@ class Raum {
     new MeshStandardMaterial({ color: '#e8402f', roughness: 0.8 }),
   );
   private readonly weg = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ color: '#ffffff' }));
+  private readonly klampe = klampe();
   private b = 1;
   private h = 1;
 
@@ -103,7 +129,7 @@ class Raum {
     this.szene.add(new HemisphereLight('#ffffff', '#2a5a8a', 2.3));
     const sonne = new DirectionalLight('#ffffff', 2);
     sonne.position.set(-4, 6, 9);
-    this.szene.add(sonne, this.tau, this.kappe, this.weg);
+    this.szene.add(sonne, this.tau, this.kappe, this.weg, this.klampe);
   }
 
   groesse(b: number, h: number, dichte = Math.min(devicePixelRatio || 1, 2)) {
@@ -116,7 +142,8 @@ class Raum {
   }
 
   private abstand(blick: Blick) {
-    const hoehe = Math.max(AUSSCHNITT.hoehe, (AUSSCHNITT.breite * this.h) / this.b);
+    const a = blick.ausschnitt ?? AUSSCHNITT;
+    const hoehe = Math.max(a.hoehe, (a.breite * this.h) / this.b);
     return hoehe / 2 / Math.tan(WINKEL) / blick.zoom;
   }
 
@@ -125,7 +152,8 @@ class Raum {
     return (2 * this.abstand(blick) * Math.tan(WINKEL)) / this.h;
   }
 
-  zeichnen(p: Kurve, blick: Blick, weg: Kurve | null) {
+  zeichnen(p: Kurve, blick: Blick, weg: Kurve | null, bauteil?: 'klampe') {
+    this.klampe.visible = bauteil === 'klampe';
     const n = p.length - 1;
     const form = new TubeGeometry(new Tauweg(p), n, RADIUS, RUNDUNG);
     const laenge = [0];

@@ -104,7 +104,7 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
       return;
     }
     const n = flaeche.naechstes();
-    const schritt = flaeche.begonnen ? k.schritte[n.schritt].kurz : SATZ.ziehen;
+    const schritt = flaeche.begonnen ? (k.legevorlage?.schritte[n.schritt] ?? k.schritte[n.schritt].kurz) : SATZ.ziehen;
     ansagen(
       n.fertig ? '' : schritt,
       n.fertig ? SATZ.wegGelegt : n.oben === null ? '' : n.oben ? SATZ.naechsteOben : SATZ.naechsteUnten,
@@ -132,6 +132,8 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
         return k.fehlerfassungen.find((f) => f.name === u.name)!.rueckmeldung;
       case 'unfertig':
         return `${SATZ.unfertig} Bisher kreuzt sich das Tau ${u.anzahl ? `${u.anzahl}-mal` : 'noch gar nicht'}.`;
+      case 'hinweis':
+        return u.text;
       case 'zuviel':
         return SATZ.zuviel;
       default:
@@ -209,10 +211,10 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
     if (gefuehrt) eintragen({ knoten: k.id, uebung: 'gefuehrt', gelungen: true, fassung: k.fassung });
     else eintragen({ knoten: k.id, uebung: 'legen', gelungen: true, fassung: k.fassung, hilfe, wahl: wahlRichtig });
     const saetze = [
-      istEin(e.name, spiegelbild),
+      k.richtig ?? istEin(e.name, spiegelbild),
       wahlRichtig === false && SATZ.zweiterAnlauf,
-      SATZ.festziehen,
-    ].filter(Boolean);
+      !k.bauteil && SATZ.festziehen,
+    ].filter((s) => !!s);
     clearTimeout(uhr);
     void sprich(...saetze);
     danach = geschafft(e, {

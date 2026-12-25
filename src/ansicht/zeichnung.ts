@@ -1,8 +1,9 @@
 // Zeichnet ein Tau in 2D. Einheiten sind die der Knotendaten, der Ausschnitt passt sich der Fläche an.
-import { kreuzungen, type Kreuzung, type Kurve, type Punkt } from '../kern/kurve';
+import { alleKreuzungen, FUSS, HORN } from '../kern/klampe';
+import type { Ausschnitt, Kreuzung, Kurve, Punkt } from '../kern/kurve';
 
-/** Bildausschnitt in Einheiten der Knotendaten */
-export const AUSSCHNITT = { breite: 6.6, hoehe: 8, mitteY: 1.25 };
+/** Üblicher Bildausschnitt */
+export const AUSSCHNITT: Ausschnitt = { breite: 6.6, hoehe: 8, mitteY: 1.25 };
 
 const FARBE = {
   tau: '#f4ead2',
@@ -13,7 +14,10 @@ const FARBE = {
   oben: '#ffc81f',
   unten: '#c4e4ff',
   weiss: '#ffffff',
+  klampe: '#e6eef5',
 };
+/** Halbe Dicke der Hörner */
+const HORNDICKE = 0.24;
 const SCHILD = { b: 48, h: 24 };
 
 interface Schild {
@@ -42,6 +46,7 @@ export class Zeichnung {
   s = 1;
   private zoom = 1;
   private mitteY = AUSSCHNITT.mitteY;
+  ausschnitt = AUSSCHNITT;
 
   groesse(b: number, h: number) {
     const dichte = Math.min(devicePixelRatio || 1, 2);
@@ -54,10 +59,10 @@ export class Zeichnung {
     this.blick();
   }
 
-  blick(zoom = 1, mitteY = AUSSCHNITT.mitteY) {
+  blick(zoom = 1, mitteY = this.ausschnitt.mitteY) {
     this.zoom = zoom;
     this.mitteY = mitteY;
-    this.s = Math.min(this.b / AUSSCHNITT.breite, this.h / AUSSCHNITT.hoehe) * this.zoom;
+    this.s = Math.min(this.b / this.ausschnitt.breite, this.h / this.ausschnitt.hoehe) * this.zoom;
   }
 
   leeren() {
@@ -80,8 +85,49 @@ export class Zeichnung {
     this.g.lineTo(...stelle(b));
   }
 
+  /** Klampe von oben, nur als Umriss, damit das Tau darunter sichtbar bleibt */
+  klampe() {
+    const { g, s } = this;
+    const [x, y] = this.bild([0, 0]);
+    const d = HORNDICKE * s;
+    g.strokeStyle = FARBE.klampe;
+    g.lineWidth = 2;
+    g.setLineDash([6, 4]);
+    g.strokeRect(x - FUSS * s, y - 0.45 * s, 2 * FUSS * s, 0.9 * s);
+    g.setLineDash([]);
+    g.lineWidth = 3;
+    g.beginPath();
+    g.roundRect(x - HORN * s, y - d, 2 * HORN * s, 2 * d, d);
+    g.stroke();
+  }
+
+  /** Das Horn über dem Tau: Die Kanten laufen durch, das Tau scheint abgedunkelt durch */
+  private hornDarueber(c: Kreuzung, radius: number) {
+    const { g, s } = this;
+    const halb = Math.min(1, (radius + HORNDICKE * Math.abs(c.cos)) / Math.sqrt(1 - Math.min(0.97, Math.abs(c.cos)) ** 2) + 0.1);
+    const [x0, y] = this.bild([Math.max(-HORN + HORNDICKE, c.x - halb), 0]);
+    const [x1] = this.bild([Math.min(HORN - HORNDICKE, c.x + halb), 0]);
+    const d = HORNDICKE * s;
+    g.fillStyle = 'rgba(11,47,79,.66)';
+    g.fillRect(x0, y - d, x1 - x0, 2 * d);
+    g.lineCap = 'butt';
+    for (const [farbe, breite] of [
+      [FARBE.rand, 7],
+      [FARBE.klampe, 3],
+    ] as const) {
+      g.strokeStyle = farbe;
+      g.lineWidth = breite;
+      g.beginPath();
+      for (const kante of [y - d, y + d]) {
+        g.moveTo(x0, kante);
+        g.lineTo(x1, kante);
+      }
+      g.stroke();
+    }
+  }
+
   /** Vorgezeichneter Weg in Weiß. An Kreuzungen unterbricht das obere Stück das untere. */
-  weg(p: Kurve) {
+  weg(p: Kurve, bauteil?: 'klampe') {
     if (p.length < 2) return;
     const { g } = this;
     g.lineJoin = 'round';
@@ -100,7 +146,11 @@ export class Zeichnung {
     };
     const n = p.length - 1;
     stueck(0, n, 'round', 4);
-    for (const c of kreuzungen(p)) {
+    for (const c of alleKreuzungen(p, bauteil)) {
+      if (c.horn) {
+        if (!c.oben) this.hornDarueber(c, 0.1);
+        continue;
+      }
       const t = c.oben ? c.e : c.s;
       stueck(Math.max(0, t - 1.8), Math.min(n, t + 1.8), 'butt', 10);
     }
@@ -180,6 +230,7 @@ export class Zeichnung {
     };
 
     stueck(0, n, 'round');
+    for (const c of kr) if (c.horn && !c.oben) this.hornDarueber(c, radius);
     if (nachTiefe) {
       const teile: [number, number, number][] = [];
       for (let i = 0; i < n; i += 2) teile.push([i, Math.min(n, i + 2), p[Math.min(n, i + 1)][2]]);
@@ -190,10 +241,10 @@ export class Zeichnung {
 
     // An jeder Kreuzung das obere Stück noch einmal zeichnen
     const stellen = kr
-      .flatMap((c): [number, boolean][] => (c.spitze ? [[c.s, !c.oben]] : [[c.s, !c.oben], [c.e, c.oben]]))
+      .flatMap((c): [number, boolean][] => (c.horn ? [[c.e, c.oben]] : c.spitze ? [[c.s, !c.oben]] : [[c.s, !c.oben], [c.e, c.oben]]))
       .sort((a, b) => a[0] - b[0]);
     for (const c of kr) {
-      if (c.spitze && c.oben) continue;
+      if (c.horn || (c.spitze && c.oben)) continue;
       const t = c.oben ? c.e : c.s;
       const je = jePunkt(t);
       // Je flacher der Winkel, desto länger das obere Stück. Grenze ist die nächste Stelle, an der es selbst unten liegt.

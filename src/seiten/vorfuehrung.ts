@@ -20,7 +20,7 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
   const buehne = new Buehne(`${e.name} in 3D, drehbar`);
   let spiegeln = einstellungen().linkshaendig;
   let tempo: keyof typeof PAUSE = 'zuegig';
-  let t = n - 1;
+  let t = k.bauteil ? n : n - 1;
   let laeuft = false;
   let vonHand = false;
   let durchlaeufe = 0;

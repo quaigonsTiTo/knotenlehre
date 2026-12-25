@@ -1,7 +1,8 @@
 // Fläche, auf der man das Tau mit dem Finger legt
 import type { Knoten } from '../daten/typen';
 import { pruefer, type Urteil } from '../kern/bewertung';
-import { gespiegelt, kreuzungen, type Kreuzung, type Kurve, type Punkt } from '../kern/kurve';
+import { alleKreuzungen, FUSS, pruefeKlampe } from '../kern/klampe';
+import { gespiegelt, type Kreuzung, type Kurve, type Punkt } from '../kern/kurve';
 import { Zeichnung } from './zeichnung';
 
 const SCHRITTWEITE = 0.2;
@@ -21,7 +22,8 @@ export interface Legeoptionen {
 export class Legeflaeche {
   readonly el = document.createElement('div');
   private readonly z = new Zeichnung();
-  private readonly pruefe;
+  private readonly pruefe: (p: Kurve, kr: Kreuzung[]) => Urteil;
+  private readonly grenzen: number[];
   private readonly vorlage: Kurve;
   private readonly vorlageKr: Kreuzung[];
   private p: Kurve = [];
@@ -42,9 +44,12 @@ export class Legeflaeche {
     private readonly k: Knoten,
     private readonly o: Legeoptionen,
   ) {
-    this.vorlage = gespiegelt(k.kurve, o.spiegeln ? -1 : 1);
-    this.vorlageKr = kreuzungen(this.vorlage);
-    this.pruefe = pruefer({ kurve: k.kurve, fehler: k.fehlerfassungen });
+    const { kurve, grenzen } = k.legevorlage ?? k;
+    this.grenzen = grenzen;
+    this.vorlage = gespiegelt(kurve, o.spiegeln ? -1 : 1);
+    this.vorlageKr = alleKreuzungen(this.vorlage, k.bauteil);
+    this.pruefe = k.bauteil ? (_, kr) => pruefeKlampe(kr, o.spiegeln) : pruefer({ kurve, fehler: k.fehlerfassungen });
+    if (k.ausschnitt) this.z.ausschnitt = k.ausschnitt;
     this.el.className = 'buehne legeflaeche';
     this.el.setAttribute('role', 'img');
     this.el.setAttribute('aria-label', 'Zeichenfläche: Mit dem Finger ziehen, um das lose Ende zu legen');
@@ -108,7 +113,7 @@ export class Legeflaeche {
   }
 
   private kreuzungen() {
-    return kreuzungen(this.p, (i, j) => this.hoehe[j + 1] !== this.getauscht.has(`${i}:${j}`));
+    return alleKreuzungen(this.p, this.k.bauteil, (i, j) => this.hoehe[j + 1] !== this.getauscht.has(`${i}:${j}`));
   }
 
   /** Kreuzungen, die die Spitze gerade berührt, aber noch nicht überquert hat */
@@ -118,7 +123,7 @@ export class Legeflaeche {
     const b = this.p[n];
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const weiter = [0.2, 0.4, 0.6].map((t): Punkt => [b[0] + ((b[0] - a[0]) / d) * t, b[1] + ((b[1] - a[1]) / d) * t, 0]);
-    return kreuzungen(this.p.concat(weiter), () => this.oben)
+    return alleKreuzungen(this.p.concat(weiter), this.k.bauteil, () => this.oben)
       .filter((c) => c.j >= n && c.i < n - 4)
       .map((c) => ({ ...c, spitze: true }));
   }
@@ -144,8 +149,7 @@ export class Legeflaeche {
   /** Was als Nächstes kommt: Schritt der Anleitung und Lage an der nächsten Kreuzung */
   naechstes(): { schritt: number; oben: boolean | null; fertig: boolean } {
     const n = this.fortschritt();
-    const grenzen = this.k.grenzen;
-    const schritt = Math.max(0, grenzen.findIndex((g) => n < g) - 1);
+    const schritt = Math.max(0, this.grenzen.findIndex((g) => n < g) - 1);
     return {
       schritt,
       oben: this.vorlageKr.find((c) => c.e > n)?.oben ?? null,
@@ -156,7 +160,7 @@ export class Legeflaeche {
   bewerten(): Urteil {
     const kr = this.kreuzungen();
     const u = this.pruefe(this.p, kr);
-    this.marken = u.art === 'vertauscht' ? u.stellen.map((s) => [kr[s].x, kr[s].y]) : [];
+    this.marken = 'stellen' in u ? u.stellen.map((s) => [kr[s].x, kr[s].y]) : [];
     this.zeichnen();
     return u;
   }
@@ -171,12 +175,13 @@ export class Legeflaeche {
   private zeichnen() {
     const { z } = this;
     z.leeren();
+    if (this.k.bauteil) z.klampe();
     if (this.loesung) {
       z.tau(this.vorlage, this.vorlageKr, { faerben: true });
       z.beschriften(this.vorlage, this.vorlageKr);
       return;
     }
-    if (this.o.weg) z.weg(this.vorlage.slice(this.fortschritt()));
+    if (this.o.weg) z.weg(this.vorlage.slice(this.fortschritt()), this.k.bauteil);
     const alle = this.kreuzungen().concat(this.vorDerSpitze());
     z.tau(this.p, alle, { faerben: true });
     if (!this.gesperrt) z.griff(this.p[this.p.length - 1], this.oben);
@@ -234,7 +239,8 @@ export class Legeflaeche {
     if (zug.zieht || e.type !== 'pointerup') return;
     const ort = this.el.getBoundingClientRect();
     const c = this.z.getroffen(zug.x - ort.left, zug.y - ort.top, this.kreuzungen());
-    if (!c) return;
+    // Über dem Fuß der Klampe kann das Tau nur oben laufen
+    if (!c || (c.horn && Math.abs(c.x) < FUSS)) return;
     const name = `${c.i}:${c.j}`;
     if (!this.getauscht.delete(name)) this.getauscht.add(name);
     this.marken = [];

@@ -1,4 +1,4 @@
-import type { Kurve } from '../kern/kurve';
+import type { Ausschnitt, Kurve } from '../kern/kurve';
 
 export interface Schritt {
   text: string;
@@ -36,6 +36,15 @@ export interface Knoten {
   kurve: Kurve;
   /** Punktnummern, an denen die Schritte enden, mit dem Startpunkt vorn */
   grenzen: number[];
+  /** Festes Bauteil, um das die Leine läuft */
+  bauteil?: 'klampe';
+  /** Eigene Vorlage fürs Legen, wenn der Handgriff am Tau anders abläuft als der gezeichnete Weg */
+  legevorlage?: { kurve: Kurve; grenzen: number[]; schritte: string[] };
+  /** Lob, wenn „Das ist ein …“ nicht passt */
+  richtig?: string;
+  /** Bildausschnitt, wenn der übliche nicht passt, in 3D zusätzlich mit Neigung des Blicks */
+  ausschnitt?: Ausschnitt;
+  raumblick?: { ausschnitt: Ausschnitt; neig: number };
   /** Zwischenbilder vom losen bis zum festgezogenen Knoten */
   festziehen: Kurve[];
 }

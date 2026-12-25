@@ -108,7 +108,9 @@ export type Urteil =
   | { art: 'fehler'; name: string }
   | { art: 'unfertig'; anzahl: number }
   | { art: 'zuviel' }
-  | { art: 'falsch' };
+  | { art: 'falsch' }
+  /** Benannter Fehler mit eigener Rückmeldung, dazu die Stellen im Bild */
+  | { art: 'hinweis'; text: string; stellen: number[] };
 
 export interface Vorlage {
   kurve: Kurve;

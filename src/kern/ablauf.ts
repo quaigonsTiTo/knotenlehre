@@ -1,6 +1,7 @@
 // Der Ablauf eines Knotens als Zeitachse: 0 bis n sind die Schritte, die letzte Einheit ist das Festziehen.
 import type { Knoten } from '../daten/typen';
-import { abstand, gespiegelt, kreuzungen, zwischen, type Kreuzung, type Kurve } from './kurve';
+import { alleKreuzungen } from './klampe';
+import { abstand, gespiegelt, zwischen, type Kreuzung, type Kurve } from './kurve';
 
 export const dauer = (k: Knoten) => k.grenzen.length;
 const legeEnde = (k: Knoten) => k.grenzen.length - 1;
@@ -52,7 +53,7 @@ export function vorDerSpitze(k: Knoten, t: number, spiegeln = false): Kreuzung[]
   if (t >= legeEnde(k)) return [];
   const e = spitzeBei(k, t);
   const p = spiegeln ? gespiegelt(k.kurve, -1) : k.kurve;
-  return kreuzungen(p)
+  return alleKreuzungen(p, k.bauteil)
     .filter((c) => c.e > e && c.e < e + 3.5)
     .map((c) => ({ ...c, spitze: true }));
 }

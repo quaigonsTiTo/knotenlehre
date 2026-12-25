@@ -19,7 +19,8 @@ interface Optionen {
 export function geschafft(e: Katalogeintrag & { knoten: Knoten }, o: Optionen): Seite {
   const k = e.knoten;
   const buehne = new Buehne(`${e.name} in 3D, drehbar`);
-  const lose = dauer(k) - 1;
+  // Eine belegte Klampe ist schon fest, da gibt es nichts mehr festzuziehen
+  const lose = k.bauteil ? dauer(k) : dauer(k) - 1;
   let stopp = () => {};
   buehne.zeige(k, lose, o.spiegeln);
 
@@ -48,7 +49,9 @@ export function geschafft(e: Katalogeintrag & { knoten: Knoten }, o: Optionen): 
       verweis(o.gefuehrt ? 'Für heute genug' : 'Nächste Aufgabe', o.gefuehrt ? '#/heute' : '#/ueben', 'neben'),
     );
   };
-  unten.append(
+  if (k.bauteil)
+    unten.append(verweis(o.gefuehrt ? 'Frei legen' : 'Noch einmal frei legen', '#/ueben'), verweis('Noch einmal ansehen', `#/knoten/${k.id}/vorfuehrung`, 'neben'));
+  else unten.append(
     knopf('Festziehen', () => {
       unten.querySelector('button')!.disabled = true;
       stopp = abspielen(lose, dauer(k), 3, (t) => buehne.zeige(k, t, o.spiegeln), weiter);

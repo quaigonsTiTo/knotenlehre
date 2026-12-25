@@ -3,6 +3,13 @@
 export type Punkt = [number, number, number];
 export type Kurve = Punkt[];
 
+/** Bildausschnitt in Einheiten der Knotendaten */
+export interface Ausschnitt {
+  breite: number;
+  hoehe: number;
+  mitteY: number;
+}
+
 export interface Kreuzung {
   /** Nummer des früheren und des späteren Abschnitts */
   i: number;
@@ -19,6 +26,8 @@ export interface Kreuzung {
   oben: boolean;
   /** Die Spitze berührt die Stelle erst, hat sie aber noch nicht überquert */
   spitze?: boolean;
+  /** Das Tau quert hier das Horn der Klampe. i und s sind dann -1. */
+  horn?: boolean;
 }
 
 export const abstand = (a: Punkt, b: Punkt) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

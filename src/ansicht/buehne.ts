@@ -1,6 +1,7 @@
 // Bühne: zeigt einen Knoten räumlich zum Drehen, auf Geräten ohne 3D denselben Verlauf als Zeichnung.
 import type { Knoten } from '../daten/typen';
 import { dauer, kurveBei, vorDerSpitze } from '../kern/ablauf';
+import { alleKreuzungen } from '../kern/klampe';
 import { gespiegelt, kreuzungen, type Kurve } from '../kern/kurve';
 import { einstellungen } from '../stand';
 import type { Blick, Raum } from './raum';
@@ -19,7 +20,8 @@ export async function holeRaum(): Promise<Raum | null> {
 }
 
 /** Beim Festziehen rückt die Ansicht an den Knoten heran */
-const heran = (k: Knoten, t: number) => {
+const heran = (k: Knoten, t: number, raeumlich: boolean) => {
+  if (k.bauteil) return { zoom: 1, mitteY: (raeumlich && k.raumblick ? k.raumblick.ausschnitt : (k.ausschnitt ?? AUSSCHNITT)).mitteY };
   const z = Math.max(0, t - (dauer(k) - 1));
   return { zoom: 1 + z * 0.7, mitteY: AUSSCHNITT.mitteY + z * 0.75 };
 };
@@ -83,24 +85,31 @@ export class Buehne {
   }
 
   zeige(k: Knoten, t: number, spiegeln: boolean, weg: Kurve | null = null) {
+    if (!this.letztes) this.blick = this.anfangsblick(k);
     this.letztes = { k, t, spiegeln, weg };
     this.zeichnen();
+  }
+
+  private anfangsblick(k?: Knoten): Blick {
+    return { ...START, ...k?.raumblick };
   }
 
   private readonly zeichnen = () => {
     if (!this.letztes || this.beendet) return;
     const { k, t, spiegeln, weg } = this.letztes;
     const p = kurveBei(k, t, spiegeln);
-    const nah = heran(k, t);
+    const nah = heran(k, t, this.raeumlich);
     if (this.raum) {
-      this.raum.zeichnen(p, { ...this.blick, zoom: this.blick.zoom * nah.zoom, mitteY: nah.mitteY }, weg);
+      this.raum.zeichnen(p, { ...this.blick, zoom: this.blick.zoom * nah.zoom, mitteY: nah.mitteY }, weg, k.bauteil);
     } else if (this.zeichnung) {
       const z = this.zeichnung;
+      if (k.ausschnitt) z.ausschnitt = k.ausschnitt;
       z.blick(nah.zoom, nah.mitteY);
       z.leeren();
+      if (k.bauteil) z.klampe();
       if (weg) z.weg(weg);
-      const fest = t > dauer(k) - 1;
-      z.tau(p, fest ? [] : kreuzungen(p).concat(vorDerSpitze(k, t, spiegeln)), { radius: 0.2, nachTiefe: fest });
+      const fest = t > dauer(k) - 1 && !k.bauteil;
+      z.tau(p, fest ? [] : alleKreuzungen(p, k.bauteil).concat(vorDerSpitze(k, t, spiegeln)), { radius: 0.2, nachTiefe: fest });
     }
   };
 
@@ -114,7 +123,7 @@ export class Buehne {
     this.finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.finger.size > 1) this.letzterTipp = 0;
     else if (e.timeStamp - this.letzterTipp < 350) {
-      this.blick = { ...START };
+      this.blick = this.anfangsblick(this.letztes?.k);
       this.letzterTipp = 0;
       this.zeichnen();
     } else this.letzterTipp = e.timeStamp;
