@@ -35,6 +35,7 @@ const PFADE = {
   zeitplan: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   ton: 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',
   spiegeln: 'M12 4v16M8 8l-5 8h5zM16 8l5 8h-5z',
+  frage: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.01',
   sichern: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   geraet: 'M7 3h10v18H7zM11 18h2',
 };
@@ -117,7 +118,7 @@ export function legende(...teile: ('schilder' | 'ende' | 'weg')[]) {
   return h('div', { class: 'legende', role: 'group', 'aria-label': 'Farblegende' }, ...teile.map((t) => bild[t]()));
 }
 
-/** Zeile mit Verweis, wie in den Listen auf „Heute“ */
+/** Zeile mit Verweis, wie in den Listen auf der Startseite */
 export const zeile = (bild: Node, titel: string, text: string, href: string) =>
   h(
     'a',
@@ -128,7 +129,7 @@ export const zeile = (bild: Node, titel: string, text: string, href: string) =>
   );
 
 const ZIELE = [
-  ['heute', 'Heute'],
+  ['heute', 'Start'],
   ['knoten', 'Knoten'],
   ['zeitplan', 'Zeitplan'],
 ] as const;

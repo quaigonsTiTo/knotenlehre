@@ -4,6 +4,7 @@ import { naechsteUebung } from '../kern/lernplan';
 import { alsSicherung, ausSicherung, PROBEN, status } from '../kern/lernstand';
 import { tagAus, tagText, tagVon } from '../kern/zeit';
 import {
+  anleitungFaellig,
   einstellen,
   einstellungen,
   eintraege,
@@ -247,7 +248,7 @@ export function installation(): Seite {
           h('li', {}, bild('M5 13l4 4 10-11'), h('span', {}, 'Tippe auf „Hinzufügen“ und öffne die App vom Home-Bildschirm.')),
         ),
       !apple && wegOhneApple,
-      verweis(apple ? 'Erst einmal ohne ansehen' : 'Später', '#/heute', 'hell'),
+      verweis(apple ? 'Erst einmal ohne ansehen' : 'Später', anleitungFaellig() ? '#/anleitung' : '#/heute', 'hell'),
     ),
   );
   return { titel: 'Installieren', el, ende: beiAenderung(auffrischen) };

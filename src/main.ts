@@ -6,6 +6,7 @@ import './stil.css';
 import { eintrag, type Katalogeintrag } from './daten/knoten';
 import type { Knoten } from './daten/typen';
 import { beiAenderung, istApple, istFirefoxAndroid, istInstalliert, offlineEinrichten } from './geraet';
+import { anleitung } from './seiten/anleitung';
 import { fehler, knotenseite, kurs, loesen } from './seiten/knoten';
 import { heuteSeite } from './seiten/heute';
 import { legen } from './seiten/legen';
@@ -14,7 +15,7 @@ import { probe } from './seiten/probe';
 import { ueben } from './seiten/ueben';
 import { vorfuehrung } from './seiten/vorfuehrung';
 import { installation, standSeite, zeitplan } from './seiten/zeitplan';
-import { heute, installationGezeigt, termineHolen } from './stand';
+import { anleitungFaellig, heute, installationGezeigt, termineHolen } from './stand';
 import type { Seite } from './ui';
 
 type Gebaut = Katalogeintrag & { knoten: Knoten };
@@ -35,6 +36,7 @@ const SEITEN: Record<string, () => Seite> = {
   zeitplan,
   stand: standSeite,
   installation,
+  anleitung,
 };
 /** Diese Seiten zeigen Stand und Termine und werden bei Änderungen neu aufgebaut. */
 const UEBERSICHTEN = ['heute', 'knoten', 'zeitplan'];
@@ -83,6 +85,7 @@ beiAenderung(() => {
 
 // Auf dem iPhone zuerst die Installation: Der Stand aus dem Browser zieht nicht in die installierte App um
 if (istApple() && !istInstalliert() && !installationGezeigt() && !location.hash) history.replaceState(null, '', '#/installation');
+else if (anleitungFaellig() && !location.hash) history.replaceState(null, '', '#/anleitung');
 zeigen(false);
 void offlineEinrichten();
 void termineHolen().then(() => {

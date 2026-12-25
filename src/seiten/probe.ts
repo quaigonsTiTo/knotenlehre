@@ -1,10 +1,12 @@
 // Probe am Tau: ohne Hilfe knüpfen, mit Bildern vergleichen, Checkliste durchgehen
 import { knotenbild } from '../ansicht/buehne';
 import type { Katalogeintrag } from '../daten/knoten';
+import { ohneHilfeAmTau, SATZ } from '../daten/sprechtexte';
 import type { Knoten } from '../daten/typen';
 import { PROBEN, status } from '../kern/lernstand';
 import { tagText } from '../kern/zeit';
 import { einstellungen, eintragen, heute, verlauf } from '../stand';
+import { sprich, stumm, vorbereiten, vorleseschalter } from '../vorlesen';
 import { h, knopf, kopf, standzeichen, verweis, type Seite } from '../ui';
 
 const AUSSCHNITT = { zoom: 1.28, mitteY: 2 };
@@ -13,6 +15,12 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
   const k = e.knoten;
   const spiegeln = einstellungen().linkshaendig;
   const inhalt = h('main', { class: 'textseite' });
+  let ansage: string[] = [];
+  const ansagen = (...saetze: string[]) => {
+    ansage = saetze;
+    void sprich(...saetze);
+  };
+  vorbereiten([ohneHilfeAmTau(e.name), SATZ.hinlegen, SATZ.welchesBild, SATZ.derRichtige, ...k.pruefen, ...k.fehlerfassungen.map((f) => f.vergleich)]);
 
   const setzen = (titel: string, ...kinder: Parameters<typeof h>[2][]) => {
     const ueberschrift = h('h2', { class: 'gross', tabindex: -1 }, titel);
@@ -22,10 +30,11 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
   };
   const misslungen = () => eintragen({ knoten: k.id, uebung: 'probe', gelungen: false, fassung: k.fassung });
 
-  const knuepfen = () =>
+  const knuepfen = () => {
+    ansagen(ohneHilfeAmTau(e.name), SATZ.hinlegen);
     setzen(
-      `Knüpf den ${e.name} am Tau, ohne Hilfe.`,
-      h('p', {}, 'Leg das Tau danach so hin wie beim Üben: Das feste Ende zeigt vom Körper weg.'),
+      ohneHilfeAmTau(e.name),
+      h('p', {}, SATZ.hinlegen),
       h(
         'div',
         { class: 'unten' },
@@ -34,14 +43,16 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
         h('p', { class: 'leise mitte' }, 'Kein Tau zur Hand? ', h('a', { href: '#/ueben' }, 'Am Bildschirm üben')),
       ),
     );
+  };
 
   const vergleichen = () => {
+    ansagen(SATZ.welchesBild);
     const bilder = [
       { kurve: k.kurve, vergleich: '' },
       ...k.fehlerfassungen.map((f) => ({ kurve: f.kurve, vergleich: f.vergleich })),
     ].sort(() => Math.random() - 0.5);
     setzen(
-      'Welches Bild gleicht deinem Knoten?',
+      SATZ.welchesBild,
       h(
         'div',
         { class: 'vergleich' },
@@ -61,6 +72,7 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
 
   const falsch = (b: { kurve: Knoten['kurve']; vergleich: string } | null) => {
     misslungen();
+    ansagen(...(b ? [b.vergleich] : []));
     setzen(
       b ? 'Das ist noch kein richtiger ' + e.name + '.' : 'Dann hat sich ein Fehler eingeschlichen.',
       h('p', {}, b ? b.vergleich : 'So sieht der richtige Knoten aus:'),
@@ -83,6 +95,7 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
   };
 
   const checkliste = () => {
+    ansagen(SATZ.derRichtige, ...k.pruefen);
     const felder = k.pruefen.map((p) => {
       const kasten = h('input', { type: 'checkbox', onchange: () => pruefen() });
       return { kasten, zeile: h('label', {}, kasten, h('span', {}, p)) };
@@ -91,7 +104,7 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
     const pruefen = () => (bestanden.disabled = !felder.every((f) => f.kasten.checked));
     pruefen();
     setzen(
-      'Das ist der richtige. Prüf ihn am Tau.',
+      SATZ.derRichtige,
       h('div', { class: 'checkliste' }, ...felder.map((f) => f.zeile)),
       h(
         'div',
@@ -101,6 +114,7 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
         knopf(
           'Etwas davon stimmt nicht',
           () => {
+            ansagen();
             misslungen();
             setzen(
               'Dann übst du ihn noch einmal.',
@@ -115,6 +129,7 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
   };
 
   const bestehen = () => {
+    ansagen();
     eintragen({ knoten: k.id, uebung: 'probe', gelungen: true, fassung: k.fassung });
     const v = verlauf(k.id);
     const stand = status(v);
@@ -140,7 +155,7 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
   };
 
   knuepfen();
-  return { titel: `Probe am Tau: ${e.name}`, el: h('div', { class: 'blatt' }, kopf('Probe am Tau', `#/knoten/${k.id}`), inhalt) };
+  return { titel: `Probe am Tau: ${e.name}`, el: h('div', { class: 'blatt' }, kopf('Probe am Tau', `#/knoten/${k.id}`, vorleseschalter(() => ansage)), inhalt), ende: stumm };
 }
 
 export function datumMitAm(tag: number) {

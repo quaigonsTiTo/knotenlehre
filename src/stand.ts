@@ -21,6 +21,7 @@ interface Speicher {
   einstellungen: Einstellungen;
   gesichert: string | null;
   installationGezeigt: boolean;
+  anleitungGezeigt: boolean;
   termine: Termine | null;
 }
 
@@ -31,6 +32,7 @@ const leer: Speicher = {
   einstellungen: { linkshaendig: false, schilder: false, vorlesen: false, laeuftVonSelbst: false, darstellung: 'auto' },
   gesichert: null,
   installationGezeigt: false,
+  anleitungGezeigt: false,
   termine: null,
 };
 
@@ -89,6 +91,13 @@ export function uebernehmen(neu: Ereignis[]) {
 
 export function sicherungGemerkt() {
   s.gesichert = new Date().toISOString();
+  speichern();
+}
+
+/** Die Anleitung erscheint einmal von selbst, aber nicht bei allen, die schon üben */
+export const anleitungFaellig = () => !s.anleitungGezeigt && !s.ereignisse.length;
+export function anleitungGesehen() {
+  s.anleitungGezeigt = true;
   speichern();
 }
 
