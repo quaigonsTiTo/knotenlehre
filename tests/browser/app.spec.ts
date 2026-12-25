@@ -156,3 +156,30 @@ test('läuft nach dem ersten Laden ohne Internet, auch in 3D', async ({ page, co
   await page.goto('./#/zeitplan');
   await expect(page.locator('main')).toContainText('Törnbeginn');
 });
+
+test('Android ohne Installationsangebot des Browsers: Hinweis führt zur Anleitung', async ({ browser }) => {
+  const kontext = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const seite = await kontext.newPage();
+  await seite.goto('/knotenlehre/');
+  await seite.getByRole('link', { name: /App installieren/ }).click();
+  await expect(seite.getByText('Zum Startbildschirm hinzufügen')).toBeVisible();
+  // Meldet sich der Browser später doch, ersetzt der Knopf die Anleitung
+  await seite.evaluate(() => dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => ({}) })));
+  await expect(seite.getByRole('button', { name: 'App installieren' })).toBeVisible();
+  await kontext.close();
+});
+
+test('Firefox auf Android bekommt seine eigene Anleitung', async ({ browser }) => {
+  const kontext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent: 'Mozilla/5.0 (Android 15; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0',
+  });
+  const seite = await kontext.newPage();
+  await seite.goto('/knotenlehre/');
+  await seite.getByRole('link', { name: /App installieren/ }).click();
+  await expect(seite.getByText('App zum Startbildschirm hinzufügen')).toBeVisible();
+  await expect(seite.getByText('Chrome')).toHaveCount(0);
+  await kontext.close();
+});

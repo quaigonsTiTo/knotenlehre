@@ -1,6 +1,6 @@
 import { knotenbild } from '../ansicht/buehne';
 import { eintrag, KATALOG } from '../daten/knoten';
-import { istApple, istInstalliert, kannInstallieren, offlineStand } from '../geraet';
+import { installationAnbieten, istApple, offlineStand } from '../geraet';
 import { anstehend, prognose, type Aufgabe } from '../kern/lernplan';
 import { PROBEN, status } from '../kern/lernstand';
 import { tagAus, tagText } from '../kern/zeit';
@@ -79,10 +79,15 @@ export function heuteSeite(): Seite {
   const hinweise: Node[] = [];
   if (!speicherbar)
     hinweise.push(h('p', { class: 'kasten' }, 'Dieser Browser speichert deinen Stand nicht. Öffne die App in einem normalen Fenster, nicht im privaten Modus.'));
-  if (!istInstalliert() && istApple())
-    hinweise.push(zeile(zeichen('geraet', 28), 'App installieren', 'Sonst kann Safari deinen Stand löschen', '#/installation'));
-  else if (!istInstalliert() && kannInstallieren())
-    hinweise.push(zeile(zeichen('geraet', 28), 'App installieren', 'Dann startet sie auch ohne Internet vom Startbildschirm', '#/installation'));
+  if (installationAnbieten())
+    hinweise.push(
+      zeile(
+        zeichen('geraet', 28),
+        'App installieren',
+        istApple() ? 'Sonst kann Safari deinen Stand löschen' : 'Dann startest du sie direkt vom Startbildschirm',
+        '#/installation',
+      ),
+    );
   const grundlage = gesichert() ?? ereignisse()[0]?.zeit;
   if (grundlage && (Date.now() - Date.parse(grundlage)) / 86_400_000 > SICHERUNG_NACH_TAGEN)
     hinweise.push(zeile(zeichen('sichern', 28), 'Stand sichern', gesichert() ? 'Letzte Sicherung ist über zwei Wochen alt' : 'Noch nie gesichert', '#/stand'));
