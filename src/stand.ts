@@ -89,6 +89,16 @@ export function uebernehmen(neu: Ereignis[]) {
   return s.ereignisse.length - vorher;
 }
 
+/** Löscht Übungen, Einstellungen und gesehene Hinweise. Danach startet die App wie beim ersten Mal. */
+export function zuruecksetzen() {
+  s = structuredClone(leer);
+  try {
+    localStorage.removeItem(SCHLUESSEL);
+  } catch {
+    speicherbar = false;
+  }
+}
+
 export function sicherungGemerkt() {
   s.gesichert = new Date().toISOString();
   speichern();

@@ -15,6 +15,7 @@ import {
   sicherungGemerkt,
   termine,
   uebernehmen,
+  zuruecksetzen,
 } from '../stand';
 import { h, knopf, kopf, navigation, standzeichen, verweis, wahl, type Seite } from '../ui';
 import { prognosetext } from './heute';
@@ -149,6 +150,31 @@ export function standSeite(): Seite {
         : 'Alle Übungen aus der Datei waren schon da.';
     },
   });
+  const frage = h('p', { tabindex: -1 }, 'Übungen und Einstellungen auf diesem Gerät werden gelöscht. Nur eine Sicherung bringt die Übungen zurück.');
+  const nachfrage = h(
+    'div',
+    { class: 'nachfrage', hidden: true },
+    frage,
+    h(
+      'div',
+      { class: 'zwei' },
+      knopf('Ja, löschen', () => {
+        zuruecksetzen();
+        // Ohne Raute lädt die Seite neu und beginnt wie beim ersten Start
+        location.replace(import.meta.env.BASE_URL);
+      }, 'haupt'),
+      knopf('Abbrechen', () => {
+        nachfrage.hidden = true;
+        loeschen.hidden = false;
+        loeschen.focus();
+      }, 'neben'),
+    ),
+  );
+  const loeschen = knopf('Fortschritt zurücksetzen', () => {
+    loeschen.hidden = true;
+    nachfrage.hidden = false;
+    frage.focus();
+  }, 'neben');
   const einst = einstellungen();
   const paar = (titel: string, text: string, el: Node) =>
     h('div', { class: 'einstellung' }, h('div', {}, h('strong', {}, titel), h('small', {}, text)), el);
@@ -188,6 +214,10 @@ export function standSeite(): Seite {
           'Zeichnung wählen, wenn 3D ruckelt',
           wahl('Darstellung', [['3d', '3D'], ['2d', 'Zeichnung']] as const, einst.darstellung === '2d' ? '2d' : '3d', (w) => einstellen({ darstellung: w })).el,
         ),
+        h('h2', {}, 'Von vorn beginnen'),
+        h('p', {}, 'Setzt die App auf den Stand beim ersten Start zurück, mit Anleitung und ohne Übungen.'),
+        loeschen,
+        nachfrage,
         h('h2', {}, 'Dieses Gerät'),
         h('p', {}, { nein: 'Offline-Betrieb ist in diesem Browser nicht möglich.', laedt: 'Die App wird für offline geladen …', bereit: 'Offline bereit. Du brauchst kein Internet mehr.' }[offlineStand()]),
         istInstalliert()
