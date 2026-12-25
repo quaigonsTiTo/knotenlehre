@@ -56,7 +56,7 @@ const versatz = 0.5;
 
 test('freies Üben: falsch wählen, legen, verbessern, richtig', async ({ page }) => {
   await oeffnen(page, 'ueben', STUFE2);
-  await page.locator('.aufgabe button:not(:has-text("Palstek"))').first().click();
+  await page.locator('.aufgabe section button:not(:has-text("Palstek"))').first().click();
   await expect(page.getByRole('status')).toContainText('Hier passt er nicht');
   await page.getByRole('button', { name: 'Palstek' }).click();
   await ziehen(page);
@@ -64,7 +64,7 @@ test('freies Üben: falsch wählen, legen, verbessern, richtig', async ({ page }
   // Alles oben gelegt: Der Weg stimmt, die unteren Kreuzungen fehlen noch
   await page.getByRole('button', { name: 'Prüfen' }).click();
   await expect(page.getByRole('heading', { name: 'Noch nicht' })).toBeVisible();
-  await expect(page.locator('.feld')).toContainText('3 weiß eingekreisten Stellen');
+  await expect(page.locator('.feld')).toContainText('An den weiß eingekreisten Stellen');
   await page.getByRole('button', { name: 'Selbst verbessern' }).click();
   for (let k = 0; k < kr.length; k++) if (!kr[k].oben) await antippen(page, k);
   await page.getByRole('button', { name: 'Prüfen' }).click();
@@ -98,7 +98,7 @@ test('erst am Bildschirm legen, ohne Tau weiterüben, dann am Tau knüpfen', asy
   await page.getByRole('link', { name: 'Ohne Tau weiterüben' }).click();
   await expect(page.getByText('Welchen Knoten nimmst du?')).toBeVisible();
 
-  // „Heute“ schlägt das Tau vor und bietet den Weg ohne Tau an
+  // Die Startseite schlägt das Tau vor und bietet den Weg ohne Tau an
   await page.goto('./#/heute');
   await expect(page.getByRole('link', { name: /Kein Tau zur Hand/ })).toBeVisible();
   await page.getByRole('link', { name: 'Palstek am Tau knüpfen' }).click();
@@ -167,7 +167,7 @@ test('läuft nach dem ersten Laden ohne Internet, auch in 3D', async ({ page, co
 test('Android ohne Installationsangebot des Browsers: Hinweis führt zur Anleitung', async ({ browser }) => {
   const kontext = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const seite = await kontext.newPage();
-  await seite.goto('/knotenlehre/');
+  await seite.goto('/knotenlehre/#/heute');
   await seite.getByRole('link', { name: /App installieren/ }).click();
   await expect(seite.getByText('Zum Startbildschirm hinzufügen')).toBeVisible();
   // Meldet sich der Browser später doch, ersetzt der Knopf die Anleitung
@@ -184,7 +184,7 @@ test('Firefox auf Android bekommt seine eigene Anleitung', async ({ browser }) =
     userAgent: 'Mozilla/5.0 (Android 15; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0',
   });
   const seite = await kontext.newPage();
-  await seite.goto('/knotenlehre/');
+  await seite.goto('/knotenlehre/#/heute');
   await seite.getByRole('link', { name: /App installieren/ }).click();
   await expect(seite.getByText('App zum Startbildschirm hinzufügen')).toBeVisible();
   await expect(seite.getByText('Chrome')).toHaveCount(0);
@@ -217,30 +217,67 @@ test('nur der Inhalt scrollt, nie die ganze Seite', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Stand sichern' })).toBeVisible();
 });
 
-test('Vorlesen spielt die Aufnahme zum Schritt, auch ohne Internet', async ({ page, context }) => {
+/** Schreibt mit, welche Aufnahmen zu Ende gespielt wurden und ob die Stimme des Geräts einspringen musste */
+async function mithoeren(page: Page) {
   await page.addInitScript(() => {
-    const spiele = HTMLMediaElement.prototype.play;
-    const w = window as unknown as { gespielt: number[]; geraetestimme: number };
-    w.gespielt = [];
-    w.geraetestimme = 0;
+    const w = window as unknown as { gespielt: number; geraetestimme: number };
+    w.gespielt = w.geraetestimme = 0;
     speechSynthesis.speak = () => void w.geraetestimme++;
+    const spiele = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = async function () {
+      this.muted = true;
       await spiele.call(this);
-      w.gespielt.push(this.duration);
+      if (this.duration > 0.5) w.gespielt++;
     };
   });
+  return {
+    gespielt: () => page.evaluate(() => (window as unknown as { gespielt: number }).gespielt),
+    geraetestimme: () => page.evaluate(() => (window as unknown as { geraetestimme: number }).geraetestimme),
+  };
+}
+
+test('Vorlesen spielt die Aufnahme zum Schritt, auch ohne Internet', async ({ page, context }) => {
+  const ton = await mithoeren(page);
   await oeffnen(page, 'heute');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await page.reload();
   await page.goto('./#/knoten/palstek/mitmachen');
-  const anzahl = () => page.evaluate(() => (window as unknown as { gespielt: number[] }).gespielt.length);
   await page.getByRole('button', { name: 'Vorlesen' }).click();
-  await expect.poll(anzahl).toBe(1);
+  await expect.poll(ton.gespielt).toBe(1);
   await page.getByRole('button', { name: 'Weiter', exact: true }).click();
-  await expect.poll(anzahl).toBe(2);
-  expect(await page.evaluate(() => (window as unknown as { gespielt: number[] }).gespielt.every((d) => d > 1))).toBe(true);
-  expect(await page.evaluate(() => (window as unknown as { geraetestimme: number }).geraetestimme)).toBe(0);
+  await expect.poll(ton.gespielt).toBe(2);
+  expect(await ton.geraetestimme()).toBe(0);
+});
+
+test('Vorführung liest jeden Schritt vor und wartet auf das Ende des Satzes', async ({ page }) => {
+  const ton = await mithoeren(page);
+  await oeffnen(page, 'knoten/palstek/vorfuehrung');
+  await page.getByRole('button', { name: 'Vorlesen' }).click();
+  await expect.poll(ton.gespielt).toBe(1);
+  // Schritt 3 dauert zügig unter einer Sekunde, der Satz dazu länger
+  await page.getByRole('button', { name: /^Schritt 3/ }).click();
+  await expect.poll(ton.gespielt).toBe(2);
+  await page.waitForTimeout(1100);
+  await expect(page.locator('.schritttext')).toHaveText('Hinter dem festen Ende herumführen.');
+  await expect(page.locator('.schritttext')).toHaveText('Von oben durch das kleine Auge zurückstecken.');
+  await expect.poll(ton.gespielt).toBe(3);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  expect(await ton.geraetestimme()).toBe(0);
+});
+
+test('Vorlesen gibt es überall, wo etwas erklärt wird', async ({ page }) => {
+  const ton = await mithoeren(page);
+  await oeffnen(page, 'knoten/palstek/loesen', STUFE2);
+  await page.getByRole('button', { name: 'Vorlesen' }).click();
+  let bisher = 0;
+  for (const ort of ['knoten/palstek/loesen', 'knoten/palstek/fehler', 'knoten/palstek/probe', 'knoten/palstek/gefuehrt', 'ueben']) {
+    await page.goto(`./#/${ort}`);
+    await expect(page.getByRole('button', { name: 'Vorlesen' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(ton.gespielt).toBeGreaterThan(bisher);
+    bisher = await ton.gespielt();
+  }
+  expect(await ton.geraetestimme()).toBe(0);
 });
 
 test('andere Browser halten den gemeldeten Rand unten frei', async ({ page, context }) => {
@@ -248,4 +285,25 @@ test('andere Browser halten den gemeldeten Rand unten frei', async ({ page, cont
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } });
   await oeffnen(page, 'heute');
   await expect(page.locator('.hauptnavigation')).toHaveCSS('height', '110px');
+});
+
+test('erster Start zeigt die Anleitung, danach die Startseite mit allen acht Knoten', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Acht Knoten bis zum Törn' })).toBeVisible();
+  await page.getByRole('link', { name: 'Mit dem ersten Knoten beginnen' }).click();
+  await expect(page.getByRole('button', { name: 'Abspielen' })).toBeVisible();
+
+  await page.goto('./#/heute');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '0 von 8 Knoten sitzen' })).toBeVisible();
+  await expect(page.locator('.alle li')).toHaveCount(8);
+  await page.getByRole('link', { name: /So funktioniert es/ }).click();
+  await expect(page.getByRole('link', { name: 'Zur Startseite' })).toBeVisible();
+});
+
+test('Mitmachen erklärt, was die gewählte Hilfe zeigt', async ({ page }) => {
+  await oeffnen(page, 'knoten/palstek/mitmachen');
+  await expect(page.getByText('Volle Hilfe: Bewegung')).toBeVisible();
+  await page.getByRole('button', { name: 'Halbe Hilfe' }).click();
+  await expect(page.getByText('nur ein Bild und der Merksatz')).toBeVisible();
 });
