@@ -256,6 +256,7 @@ svg { flex: none; display: block; }
 }
 .textseite p { font-size: 18px; }
 .textseite p.leise { font-size: 15px; }
+.textseite .nachfrage .zwei { margin-top: 14px; }
 .textseite h2 { font: 600 30px/1.1 var(--schmal); }
 .textseite * + h2 { margin-top: 14px; }
 .textseite h2.gross { font-size: 36px; line-height: 1.05; }

@@ -1,7 +1,18 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/** Zeitpunkt der letzten Änderung, damit derselbe Stand immer dieselbe Fassung ergibt */
+function fassung() {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cI'], { encoding: 'utf8' }).trim();
+  } catch {
+    return new Date().toISOString();
+  }
+}
+
 export default defineConfig({
+  define: { __FASSUNG__: JSON.stringify(fassung()) },
   // Die App liegt auf GitHub Pages in einem Unterordner
   base: '/knotenlehre/',
   build: { chunkSizeWarningLimit: 800 },

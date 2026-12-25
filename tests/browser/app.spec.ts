@@ -307,3 +307,36 @@ test('Mitmachen erklärt, was die gewählte Hilfe zeigt', async ({ page }) => {
   await page.getByRole('button', { name: 'Halbe Hilfe' }).click();
   await expect(page.getByText('nur ein Bild und der Merksatz')).toBeVisible();
 });
+
+test('Fortschritt zurücksetzen fragt nach und beginnt wie beim ersten Start', async ({ page }) => {
+  // Nicht mit oeffnen(): Das würde den Stand beim Neuladen wieder anlegen
+  await page.goto('./#/stand');
+  await page.evaluate(
+    (e) => localStorage.setItem('knotenlehre', JSON.stringify({ ereignisse: e, einstellungen: { vorlesen: true }, anleitungGezeigt: true })),
+    STUFE2,
+  );
+  await page.reload();
+  const start = page.getByRole('button', { name: 'Fortschritt zurücksetzen' });
+  await start.click();
+  await page.getByRole('button', { name: 'Abbrechen' }).click();
+  expect(await gespeichert(page)).toHaveLength(3);
+
+  await start.click();
+  await page.getByRole('button', { name: 'Ja, löschen' }).click();
+  await expect(page.getByRole('heading', { name: 'Acht Knoten bis zum Törn' })).toBeVisible();
+  expect(await gespeichert(page)).toHaveLength(0);
+  await expect(page.getByRole('button', { name: /vorlesen/i })).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('Einstellungen zeigen die Fassung und ob sie die neueste ist', async ({ page, context }) => {
+  await page.goto('./#/heute');
+  await expect(page.locator('main')).toContainText('Offline bereit');
+  await page.goto('./#/stand');
+  await expect(page.getByText(/^Fassung vom \d/)).toBeVisible();
+  await expect(page.getByText('Du hast die neueste Fassung.')).toBeVisible();
+
+  await page.goto('./#/heute');
+  await context.setOffline(true);
+  await page.goto('./#/stand');
+  await expect(page.getByText('Keine Verbindung.')).toBeVisible();
+});

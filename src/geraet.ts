@@ -40,7 +40,7 @@ export async function installieren() {
 }
 
 export type Offline = 'nein' | 'laedt' | 'bereit';
-let offline: Offline = 'nein';
+let offline: Offline = !('serviceWorker' in navigator) || import.meta.env.DEV ? 'nein' : navigator.serviceWorker.controller ? 'bereit' : 'laedt';
 export const offlineStand = () => offline;
 
 /**
@@ -51,7 +51,6 @@ export async function offlineEinrichten() {
   if (!('serviceWorker' in navigator) || import.meta.env.DEV) return;
   const { serviceWorker } = navigator;
   try {
-    offline = serviceWorker.controller ? 'bereit' : 'laedt';
     const anmeldung = await serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
     if (anmeldung.waiting && serviceWorker.controller) {
       serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
@@ -65,6 +64,28 @@ export async function offlineEinrichten() {
     offline = serviceWorker.controller ? 'bereit' : 'nein';
   }
   melden();
+}
+
+declare const __FASSUNG__: string;
+export const FASSUNG = new Date(__FASSUNG__);
+
+export type Aktualitaet = 'aktuell' | 'neu' | 'offline' | 'unbekannt';
+/** Fragt online nach einer neueren Fassung und wartet, bis sie ganz auf dem Gerät ist. */
+export async function aktualitaet(): Promise<Aktualitaet> {
+  if (offline === 'nein') return 'unbekannt';
+  if (!navigator.onLine) return 'offline';
+  const anmeldung = await navigator.serviceWorker.getRegistration();
+  // Beim allerersten Besuch kommt die Seite gerade frisch aus dem Netz
+  if (!anmeldung?.active) return 'aktuell';
+  try {
+    await anmeldung.update();
+  } catch {
+    return 'offline';
+  }
+  const neu = anmeldung.installing ?? anmeldung.waiting;
+  if (!neu) return 'aktuell';
+  if (neu.state === 'installing') await new Promise((fertig) => neu.addEventListener('statechange', fertig, { once: true }));
+  return neu.state === 'redundant' ? 'offline' : 'neu';
 }
 
 /** Hält den Bildschirm wach, solange man mitmacht. Gibt die Freigabe zurück. */
