@@ -33,7 +33,7 @@ export interface Verlauf {
   /** Höchste geschaffte Runde beim Mitmachen */
   runde: number;
   gefuehrt: boolean;
-  /** Tag, an dem Stufe 2 geschafft war */
+  /** Tag, an dem beides geschafft war: geführt gelegt und am Tau geknüpft. Ab dann stehen Proben an. */
   stufe2: number | null;
   /** Tage aller bestandenen Proben */
   bestanden: number[];
@@ -74,7 +74,7 @@ export function probeEintragen(v: Verlauf, tag: number, gelungen: boolean) {
     v.faellig = tag + ABSTAENDE[0];
     return;
   }
-  // Wer die Probe am Tau besteht, braucht Stufe 2 nicht mehr nachzuholen
+  // Wer die Probe am Tau besteht, braucht die Stufen davor nicht mehr nachzuholen
   if (v.stufe2 === null) v.stufe2 = tag;
   v.bestanden.push(tag);
   if (!v.serie.includes(tag)) v.serie.push(tag);
@@ -92,7 +92,7 @@ export function verlaufAus(ereignisse: Ereignis[], knoten: string, fassung: numb
     else if (e.uebung === 'legen') v.legenOffen = !e.gelungen;
     else if (e.uebung === 'probe') {
       if (e.fassung < fassung) {
-        // Nach einem geänderten Handgriff bleibt Stufe 2 geschafft, die Proben beginnen neu
+        // Nach einem geänderten Handgriff bleiben die Stufen davor geschafft, die Proben beginnen neu
         if (e.gelungen) {
           v.geaendert = true;
           v.stufe2 ??= tag;
@@ -103,14 +103,14 @@ export function verlaufAus(ereignisse: Ereignis[], knoten: string, fassung: numb
         probeEintragen(v, tag, e.gelungen);
       }
     }
-    // Stufe 2: ein Durchgang am Tau ohne Bewegtbild, dazu einmal geführt gelegt
+    // Einmal geführt gelegt, dazu ein Durchgang am Tau ohne Bewegtbild
     if (v.runde >= 2 && v.gefuehrt) stufe2Geschafft(v, tag);
   }
   return v;
 }
 
 export function status(v: Verlauf): Status {
-  if (v.stufe2 === null) return 'Neu';
+  if (v.stufe2 === null) return v.gefuehrt || v.runde ? 'In Übung' : 'Neu';
   if (!v.letzteProbe || v.bestanden.length < PROBEN) return 'In Übung';
   const tage = new Set(v.bestanden);
   const spanne = Math.max(...tage) - Math.min(...tage);

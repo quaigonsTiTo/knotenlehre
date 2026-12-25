@@ -31,6 +31,7 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
         { class: 'unten' },
         knopf('Fertig geknüpft', vergleichen),
         verweis('Ich brauche noch die Anleitung', `#/knoten/${k.id}/mitmachen`, 'neben'),
+        h('p', { class: 'leise mitte' }, 'Kein Tau zur Hand? ', h('a', { href: '#/ueben' }, 'Am Bildschirm üben')),
       ),
     );
 
