@@ -327,3 +327,16 @@ test('Fortschritt zurücksetzen fragt nach und beginnt wie beim ersten Start', a
   expect(await gespeichert(page)).toHaveLength(0);
   await expect(page.getByRole('button', { name: /vorlesen/i })).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('Einstellungen zeigen die Fassung und ob sie die neueste ist', async ({ page, context }) => {
+  await page.goto('./#/heute');
+  await expect(page.locator('main')).toContainText('Offline bereit');
+  await page.goto('./#/stand');
+  await expect(page.getByText(/^Fassung vom \d/)).toBeVisible();
+  await expect(page.getByText('Du hast die neueste Fassung.')).toBeVisible();
+
+  await page.goto('./#/heute');
+  await context.setOffline(true);
+  await page.goto('./#/stand');
+  await expect(page.getByText('Keine Verbindung.')).toBeVisible();
+});
