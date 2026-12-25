@@ -4,6 +4,8 @@ import type { Knoten } from './typen';
 export interface Katalogeintrag {
   id: string;
   name: string;
+  /** Für enge Stellen, wenn der Name lang ist */
+  kurz?: string;
   gruppe: 'A' | 'B';
   /** Wofür der Knoten da ist, als Antwort auf eine falsche Wahl */
   wofuer: string;
@@ -16,7 +18,7 @@ export const KATALOG: Katalogeintrag[] = [
   { id: 'achtknoten', name: 'Achtknoten', gruppe: 'A', wofuer: 'verhindert, dass eine Schot oder ein Fall ausrauscht' },
   { id: 'palstek', name: 'Palstek', gruppe: 'A', wofuer: 'ergibt ein festes Auge, das sich nicht zuzieht', knoten: palstek },
   { id: 'webeleinstek', name: 'Webeleinstek', gruppe: 'A', wofuer: 'hängt Fender an Reling oder Relingsdraht' },
-  { id: 'rundtoern', name: 'Rundtörn mit zwei halben Schlägen', gruppe: 'A', wofuer: 'macht eine Leine an Ring, Stange oder Pfahl fest, auch unter Zug' },
+  { id: 'rundtoern', name: 'Rundtörn mit zwei halben Schlägen', kurz: 'Rundtörn', gruppe: 'A', wofuer: 'macht eine Leine an Ring, Stange oder Pfahl fest, auch unter Zug' },
   { id: 'klampe', name: 'Klampe belegen', gruppe: 'A', wofuer: 'macht Leinen an Bord fest' },
   { id: 'schotstek', name: 'Schotstek', gruppe: 'B', wofuer: 'verbindet zwei Leinen' },
   { id: 'kreuzknoten', name: 'Kreuzknoten', gruppe: 'B', wofuer: 'bindet Segeltuch oder ein Bündel zusammen' },

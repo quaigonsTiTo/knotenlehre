@@ -2,11 +2,12 @@
 import { abspielen, wenigBewegung } from '../ansicht/abspielen';
 import { Buehne } from '../ansicht/buehne';
 import type { Katalogeintrag } from '../daten/knoten';
+import { HILFE, mitSchritt, nurMerkhilfe, ohneAnleitung, saetzeZu, SATZ } from '../daten/sprechtexte';
 import type { Knoten } from '../daten/typen';
 import { dauer, sekunden, wegImSchritt } from '../kern/ablauf';
 import { wachHalten } from '../geraet';
 import { einstellen, einstellungen, eintragen, verlauf } from '../stand';
-import { mitSchritt, nurMerkhilfe, stumm, vorbereiten, vorlesen } from '../vorlesen';
+import { sprich, stumm, vorbereiten, vorleseschalter } from '../vorlesen';
 import { h, knopf, kopf, legende, schalter, verweis, wahl, type Seite } from '../ui';
 
 type Runde = 1 | 2 | 3;
@@ -19,7 +20,8 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
   const spiegeln = einstellungen().linkshaendig;
   const buehne = new Buehne(`${e.name}, Bild zum aktuellen Schritt`);
   const wachFrei = wachHalten();
-  vorbereiten(k);
+  vorbereiten([...saetzeZu(e), SATZ.fertigesBild, SATZ.gleichtDemBild, SATZ.endeInnen, ...Object.values(HILFE)]);
+  const hilfetext = h('p', {});
   const zaehler = h('span', { class: 'zaehler' });
   const feld = h('div', { class: 'feldhalter' });
   const seite = h('div', { class: 'uebung mitmachen' });
@@ -44,9 +46,9 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
     });
   };
 
-  const sprechen = () => {
-    if (!einstellungen().vorlesen || runde === 3) return;
-    void vorlesen(runde === 1 ? mitSchritt(k, schritt) : nurMerkhilfe(k, schritt));
+  const ansagen = () => {
+    if (runde === 3 && schritt < 0) return [ohneAnleitung(e.name), SATZ.fertigesBild];
+    return [runde === 2 ? nurMerkhilfe(k, schritt) : mitSchritt(k, schritt)];
   };
 
   const weiter = () => {
@@ -82,16 +84,7 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
         h(
           'div',
           { class: 'zwei' },
-          schalter(
-              'Vorlesen',
-              einstellungen().vorlesen,
-              (an) => {
-                einstellen({ vorlesen: an });
-                if (an) sprechen();
-                else stumm();
-              },
-              'ton',
-            ),
+          vorleseschalter(ansagen, true),
           schalter('Läuft von selbst', einstellungen().laeuftVonSelbst, (an) => {
             einstellen({ laeuftVonSelbst: an });
             uhrStellen();
@@ -101,7 +94,7 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
       ),
     );
     uhrStellen();
-    sprechen();
+    void sprich(...ansagen());
   };
 
   /** Runde 3: nur das fertige Bild, der nächste Schritt auf Wunsch */
@@ -110,8 +103,8 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
     zaehler.textContent = '';
     schritt = -1;
     buehne.zeige(k, n, spiegeln);
-    const ansage = h('p', { class: 'ansage' }, `Knüpf den ${e.name} ohne Anleitung.`);
-    const merk = h('p', { class: 'merk' }, 'Das Bild zeigt den fertigen Knoten.');
+    const ansage = h('p', { class: 'ansage' }, ohneAnleitung(e.name));
+    const merk = h('p', { class: 'merk' }, SATZ.fertigesBild);
     const tipp = knopf(
       'Nächsten Schritt zeigen',
       () => {
@@ -120,22 +113,25 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
         ansage.textContent = k.schritte[schritt].text;
         merk.textContent = '';
         buehne.zeige(k, schritt + 1, spiegeln);
+        void sprich(...ansagen());
       },
-      'neben',
+      'klein',
     );
     feld.replaceChildren(
       h(
         'section',
         { class: 'feld' },
         h('div', { 'aria-live': 'polite' }, ansage, merk),
-        tipp,
+        h('div', { class: 'zwei' }, vorleseschalter(ansagen, true), tipp),
         knopf('Fertig geknüpft', fertig, 'haupt', { class: 'knopf haupt weiter' }),
       ),
     );
+    void sprich(...ansagen());
   };
 
   const beginnen = (r: Runde) => {
     runde = r;
+    hilfetext.textContent = HILFE[r];
     seite.classList.toggle('mitweg', r === 1);
     rundenwahl.setzen(String(r) as '1');
     schritt = 0;
@@ -147,17 +143,18 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
     anhalten();
     buehne.zeige(k, n, spiegeln);
     zaehler.textContent = '';
-    const frage = h('h2', { tabindex: -1 }, 'Gleicht dein Knoten dem Bild?');
+    const frage = h('h2', { tabindex: -1 }, SATZ.gleichtDemBild);
     feld.replaceChildren(
       h(
         'section',
         { class: 'feld' },
         frage,
-        h('p', {}, 'Das lose Ende liegt innen, und das große Auge zieht sich nicht zu.'),
+        h('p', {}, SATZ.endeInnen),
         h('div', { class: 'unten' }, knopf('Ja, geschafft', gelungen), knopf('Noch nicht, Runde wiederholen', () => beginnen(runde), 'neben')),
       ),
     );
     frage.focus({ preventScroll: true });
+    void sprich(SATZ.gleichtDemBild, SATZ.endeInnen);
   };
 
   const gelungen = () => {
@@ -203,11 +200,14 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
       ['3', 'Ohne Hilfe'],
     ] as const,
     String(runde) as '1',
-    (w) => beginnen(Number(w) as Runde),
-    'runden',
+    (w) => {
+      const r = Number(w) as Runde;
+      beginnen(r);
+      void sprich(HILFE[r], ...ansagen());
+    },
   );
 
-  seite.append(kopf(`${e.name} mitmachen`, `#/knoten/${k.id}`, zaehler), rundenwahl.el, buehne.el, legende('ende', 'weg'), feld);
+  seite.append(kopf(`${e.name} mitmachen`, `#/knoten/${k.id}`, zaehler), h('div', { class: 'runden' }, rundenwahl.el, hilfetext), buehne.el, legende('ende', 'weg'), feld);
   beginnen(runde);
   return {
     titel: `${e.name} mitmachen`,

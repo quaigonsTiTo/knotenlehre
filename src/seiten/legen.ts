@@ -1,9 +1,11 @@
 // Legen am Bildschirm, geführt (Stufe 2) und frei (Stufe 4), mit Bewertung und Lösung
 import { Legeflaeche } from '../ansicht/legen';
 import type { Katalogeintrag } from '../daten/knoten';
+import { istEin, istKein, saetzeZu, SATZ } from '../daten/sprechtexte';
 import type { Knoten } from '../daten/typen';
 import type { Urteil } from '../kern/bewertung';
 import { einstellen, einstellungen, eintragen } from '../stand';
+import { sprich, stumm, vorbereiten, vorleseschalter } from '../vorlesen';
 import { h, knopf, kopf, legende, schalter, verweis, wahl, type Seite } from '../ui';
 import { geschafft } from './geschafft';
 
@@ -21,6 +23,11 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
   let versuche = 0;
   let hilfe = false;
   let danach: Seite | null = null;
+  /** Was gerade vorgelesen wird, solange man legt oder die Rückmeldung liest */
+  let ansage: string[] = [];
+  let angesagt = '';
+  let uhr = 0;
+  vorbereiten([...saetzeZu(e), ...Object.values(SATZ)]);
 
   const flaeche = new Legeflaeche(k, {
     spiegeln,
@@ -74,19 +81,39 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
         { class: 'knopf klein hell' },
       );
 
+  /** Sagt nur, was neu ist, und erst, wenn der Finger kurz im selben Abschnitt bleibt */
+  let letzterSchritt = '';
+  const ansagen = (schritt: string, dazu: string) => {
+    ansage = [schritt, dazu].filter(Boolean);
+    const kennung = ansage.join(' ');
+    if (kennung === angesagt) return;
+    angesagt = kennung;
+    clearTimeout(uhr);
+    uhr = window.setTimeout(() => {
+      void sprich(schritt !== letzterSchritt && schritt, dazu);
+      letzterSchritt = schritt;
+    }, 350);
+  };
+
   const anpassen = () => {
     lage.setzen(flaeche.oben ? 'oben' : 'unten');
     zurueck.disabled = neu.disabled = !flaeche.begonnen;
     if (!gefuehrt && !hilfe) {
+      ansage = [];
       hinweis.textContent = 'Zieh irgendwo, das rote Ende folgt. Tippe eine Kreuzung an, um oben und unten zu tauschen.';
       return;
     }
     const n = flaeche.naechstes();
+    const schritt = flaeche.begonnen ? k.schritte[n.schritt].kurz : SATZ.ziehen;
+    ansagen(
+      n.fertig ? '' : schritt,
+      n.fertig ? SATZ.wegGelegt : n.oben === null ? '' : n.oben ? SATZ.naechsteOben : SATZ.naechsteUnten,
+    );
     hinweis.replaceChildren(
       ...(n.fertig
-        ? ['Der Weg ist gelegt. Stimmen oben und unten an allen Kreuzungen? Dann prüfe.']
+        ? [SATZ.wegGelegt]
         : [
-            flaeche.begonnen ? k.schritte[n.schritt].kurz : 'Zieh irgendwo, das rote Ende folgt der weißen Linie.',
+            schritt,
             ...(n.oben === null
               ? []
               : [' An der nächsten Kreuzung läuft es ', h('strong', {}, n.oben ? 'oben' : 'unten'), '.']),
@@ -98,21 +125,17 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
     switch (u.art) {
       case 'vertauscht':
         if (mitLoesung)
-          return `Der Weg stimmt, aber oben und unten waren an ${u.stellen.length === 1 ? 'einer Stelle' : `${u.stellen.length} Stellen`} vertauscht. „Deine Zeichnung“ zeigt, wo.`;
+          return SATZ.vertauschtMitLoesung;
         if (u.stellen.length === 1 && u.stellen[0] === 0) return k.ersteKreuzung;
-        return u.stellen.length === 1
-          ? 'Der Weg stimmt. An der weiß eingekreisten Stelle sind oben und unten vertauscht.'
-          : `Der Weg stimmt. An ${u.stellen.length} weiß eingekreisten Stellen sind oben und unten vertauscht.`;
+        return u.stellen.length === 1 ? SATZ.eineStelle : SATZ.mehrereStellen;
       case 'fehler':
         return k.fehlerfassungen.find((f) => f.name === u.name)!.rueckmeldung;
       case 'unfertig':
-        return u.anzahl
-          ? `Der Knoten ist noch nicht fertig. Bisher kreuzt sich das Tau ${u.anzahl}-mal.`
-          : 'Der Knoten ist noch nicht fertig. Bisher kreuzt sich das Tau noch gar nicht.';
+        return `${SATZ.unfertig} Bisher kreuzt sich das Tau ${u.anzahl ? `${u.anzahl}-mal` : 'noch gar nicht'}.`;
       case 'zuviel':
-        return 'So viele Kreuzungen kann die App nicht bewerten. Nimm ein Stück zurück und lege es lockerer.';
+        return SATZ.zuviel;
       default:
-        return `Das ist kein ${e.name}. Verfolge das Tau vom festen Ende aus noch einmal.`;
+        return istKein(e.name);
     }
   };
 
@@ -127,9 +150,16 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
     if (loesungZeigen)
       eintragen({ knoten: k.id, uebung: 'legen', gelungen: false, fassung: k.fassung, hilfe, wahl: wahlRichtig });
 
+    const text = rueckmeldung(u, loesungZeigen);
+    clearTimeout(uhr);
+    // Die Zahl der Kreuzungen steht nur im Text
+    ansage = [u.art === 'unfertig' ? SATZ.unfertig : text];
+    void sprich(...ansage);
     const meldung = h('h2', { tabindex: -1 }, 'Noch nicht');
     const verbessern = () => {
       flaeche.gesperrt = false;
+      stumm();
+      angesagt = letzterSchritt = '';
       if (hilfeKnopf) hilfeKnopf.hidden = false;
       flaeche.setze({ loesung: false });
       feld.replaceChildren(werkzeug);
@@ -150,7 +180,7 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
       h(
         'section',
         { class: 'feld' },
-        h('div', { role: 'status' }, meldung, h('p', {}, rueckmeldung(u, loesungZeigen))),
+        h('div', { role: 'status' }, meldung, h('p', {}, text)),
         loesungZeigen && ansicht.el,
         h(
           'div',
@@ -179,10 +209,12 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
     if (gefuehrt) eintragen({ knoten: k.id, uebung: 'gefuehrt', gelungen: true, fassung: k.fassung });
     else eintragen({ knoten: k.id, uebung: 'legen', gelungen: true, fassung: k.fassung, hilfe, wahl: wahlRichtig });
     const saetze = [
-      spiegelbild ? `Das ist ein ${e.name}, spiegelbildlich zur Vorführung.` : `Das ist ein ${e.name}.`,
-      wahlRichtig === false && 'Den Knoten zur Aufgabe hast du erst im zweiten Anlauf gewählt.',
-      'Zieh ihn jetzt fest.',
+      istEin(e.name, spiegelbild),
+      wahlRichtig === false && SATZ.zweiterAnlauf,
+      SATZ.festziehen,
     ].filter(Boolean);
+    clearTimeout(uhr);
+    void sprich(...saetze);
     danach = geschafft(e, {
       titel,
       urteil: hilfe ? 'Richtig mit Hilfe' : 'Richtig',
@@ -196,7 +228,7 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
   };
 
   el.append(
-    kopf(titel, gefuehrt ? `#/knoten/${k.id}` : '#/heute', hilfeKnopf),
+    kopf(titel, gefuehrt ? `#/knoten/${k.id}` : '#/heute', hilfeKnopf, vorleseschalter(() => ansage)),
     flaeche.el,
     legende('schilder', 'ende', ...(gefuehrt ? (['weg'] as const) : [])),
     feld,
@@ -207,6 +239,8 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
     titel,
     el,
     ende: () => {
+      clearTimeout(uhr);
+      stumm();
       flaeche.ende();
       danach?.ende?.();
     },

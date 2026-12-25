@@ -2,9 +2,11 @@
 import { abspielen } from '../ansicht/abspielen';
 import { Buehne } from '../ansicht/buehne';
 import type { Katalogeintrag } from '../daten/knoten';
+import { SATZ } from '../daten/sprechtexte';
 import type { Knoten } from '../daten/typen';
 import { dauer, sekunden } from '../kern/ablauf';
 import { einstellen, einstellungen, eintragen, verlauf } from '../stand';
+import { sprich, stumm, vorbereiten, vorleseschalter } from '../vorlesen';
 import { h, knopf, kopf, legende, schalter, verweis, wahl, type Seite } from '../ui';
 
 /** Millisekunden zwischen zwei Schritten */
@@ -24,6 +26,7 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
   let durchlaeufe = 0;
   let stopp = () => {};
   const bildzeiten: number[] = [];
+  vorbereiten([k.zweck, ...k.schritte.map((s) => s.kurz), SATZ.selbstLegen]);
 
   const text = h('p', { class: 'schritttext' }, k.zweck);
   const hinweis = h('p', { class: 'buehnenhinweis' }, 'Drehen mit einem Finger, Zoomen mit zwei');
@@ -63,6 +66,7 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
   };
   const anhalten = () => {
     stopp();
+    stumm();
     laeuft = false;
     zeigen();
   };
@@ -77,7 +81,9 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
     laeuft = true;
     t = ab;
     const schritt = Math.floor(ab + 1e-6);
-    stopp = abspielen(
+    const gesprochen = sprich(k.schritte[schritt].kurz);
+    let gilt = true;
+    const bewegung = abspielen(
       ab,
       schritt + 1,
       sekunden(k, schritt, tempo) * (schritt + 1 - ab),
@@ -87,13 +93,21 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
         ruckelnPruefen(bildzeit);
       },
       () => {
-        if (schritt + 1 < n) {
-          // Zwischen den Schritten kurz innehalten
-          const pause = setTimeout(() => spielen(schritt + 1), PAUSE[tempo]);
-          stopp = () => clearTimeout(pause);
-        } else durchgelaufen();
+        // Der nächste Schritt wartet, bis der Satz zu Ende gesprochen ist
+        void gesprochen.then(() => {
+          if (!gilt) return;
+          if (schritt + 1 < n) {
+            // Zwischen den Schritten kurz innehalten
+            const pause = setTimeout(() => spielen(schritt + 1), PAUSE[tempo]);
+            stopp = () => clearTimeout(pause);
+          } else durchgelaufen();
+        });
       },
     );
+    stopp = () => {
+      gilt = false;
+      bewegung();
+    };
   };
 
   const durchgelaufen = () => {
@@ -110,7 +124,8 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
       stopp = () => clearTimeout(pause);
     } else if (durchlaeufe >= 2) {
       selbst.classList.replace('neben', 'haupt');
-      text.textContent = 'Zuschauen allein täuscht. Leg ihn jetzt selbst.';
+      text.textContent = SATZ.selbstLegen;
+      void sprich(SATZ.selbstLegen);
     }
   };
 
@@ -157,12 +172,13 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
         { class: 'feld' },
         h('div', { class: 'schrittbalken', role: 'group', 'aria-label': 'Schritte' }, ...balken),
         text,
-        h('div', { class: 'spielzeile' }, start, tempowahl.el),
+        h('div', { class: 'spielzeile' }, start, tempowahl.el, vorleseschalter(() => [text.textContent])),
         selbst,
       ),
     ),
     ende: () => {
       stopp();
+      stumm();
       buehne.ende();
     },
   };

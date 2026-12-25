@@ -1,10 +1,12 @@
 import { Buehne, knotenbild } from '../ansicht/buehne';
 import { abspielen } from '../ansicht/abspielen';
 import { KATALOG, type Katalogeintrag } from '../daten/knoten';
+import { fehlertext, SATZ } from '../daten/sprechtexte';
 import type { Knoten } from '../daten/typen';
 import { dauer } from '../kern/ablauf';
 import { PROBEN, status } from '../kern/lernstand';
 import { einstellungen, verlauf } from '../stand';
+import { sprich, stumm, vorbereiten, vorleseschalter } from '../vorlesen';
 import { h, knopf, kopf, legende, navigation, standzeichen, svg, verweis, zeichen, zeile, type Seite } from '../ui';
 
 type Gebaut = Katalogeintrag & { knoten: Knoten };
@@ -136,6 +138,9 @@ export function loesen(e: Gebaut): Seite {
   const buehne = new Buehne(`Festgezogener ${e.name} in 3D, drehbar`);
   buehne.zeige(k, n, spiegeln);
   let stopp = () => {};
+  const ansage = [...k.loesen, k.loesenHinweis, SATZ.bewegungLoesen];
+  vorbereiten(ansage);
+  void sprich(...ansage);
   const auf = knopf('Aufschieben zeigen', () => {
     stopp();
     stopp = abspielen(n, n - 1, 3, (t) => buehne.zeige(k, t, spiegeln));
@@ -145,19 +150,20 @@ export function loesen(e: Gebaut): Seite {
     el: h(
       'div',
       { class: 'uebung' },
-      kopf(`${e.name} lösen`, `#/knoten/${k.id}`),
+      kopf(`${e.name} lösen`, `#/knoten/${k.id}`, vorleseschalter(() => ansage)),
       buehne.el,
       legende('ende'),
       h(
         'section',
         { class: 'feld' },
         h('ol', { class: 'schrittliste' }, ...k.loesen.map((l) => h('li', {}, l))),
-        h('p', { class: 'leise' }, k.loesenHinweis, ' Die Bewegung zeigt nur, wie sich der Knoten öffnet, nicht das Knicken der Bucht.'),
+        h('p', { class: 'leise' }, `${k.loesenHinweis} ${SATZ.bewegungLoesen}`),
         auf,
       ),
     ),
     ende: () => {
       stopp();
+      stumm();
       buehne.ende();
     },
   };
@@ -167,12 +173,15 @@ export function fehler(e: Gebaut): Seite {
   const k = e.knoten;
   const spiegeln = einstellungen().linkshaendig;
   const bild = { zoom: 1.28, mitteY: 2 };
+  const ansage = k.fehler.map(fehlertext);
+  vorbereiten(ansage);
+  void sprich(...ansage);
   return {
     titel: `${e.name}: typische Fehler`,
     el: h(
       'div',
       { class: 'blatt' },
-      kopf('Typische Fehler', `#/knoten/${k.id}`),
+      kopf('Typische Fehler', `#/knoten/${k.id}`, vorleseschalter(() => ansage)),
       h(
         'main',
         { class: 'textseite' },
@@ -188,5 +197,6 @@ export function fehler(e: Gebaut): Seite {
         h('article', {}, h('h2', {}, 'So ist es richtig'), h('div', { class: 'fehlerbild' }, knotenbild(k.kurve, `Richtiger ${e.name}`, bild, spiegeln))),
       ),
     ),
+    ende: stumm,
   };
 }
