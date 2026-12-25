@@ -188,6 +188,12 @@ test('Firefox auf Android bekommt seine eigene Anleitung', async ({ browser }) =
   await seite.getByRole('link', { name: /App installieren/ }).click();
   await expect(seite.getByText('App zum Startbildschirm hinzufügen')).toBeVisible();
   await expect(seite.getByText('Chrome')).toHaveCount(0);
+
+  // Firefox meldet unten einen Rand für die Systemleiste, die dort gar nichts verdeckt
+  const cdp = await kontext.newCDPSession(seite);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 48 } });
+  await seite.goto('/knotenlehre/#/heute');
+  await expect(seite.locator('.hauptnavigation')).toHaveCSS('height', '76px');
   await kontext.close();
 });
 
@@ -235,4 +241,11 @@ test('Vorlesen spielt die Aufnahme zum Schritt, auch ohne Internet', async ({ pa
   await expect.poll(anzahl).toBe(2);
   expect(await page.evaluate(() => (window as unknown as { gespielt: number[] }).gespielt.every((d) => d > 1))).toBe(true);
   expect(await page.evaluate(() => (window as unknown as { geraetestimme: number }).geraetestimme)).toBe(0);
+});
+
+test('andere Browser halten den gemeldeten Rand unten frei', async ({ page, context }) => {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } });
+  await oeffnen(page, 'heute');
+  await expect(page.locator('.hauptnavigation')).toHaveCSS('height', '110px');
 });
