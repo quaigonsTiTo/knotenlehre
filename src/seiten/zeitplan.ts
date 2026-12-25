@@ -1,5 +1,5 @@
 import { eintrag } from '../daten/knoten';
-import { beiAenderung, installationAnbieten, installieren, istApple, istInstalliert, kannInstallieren, offlineStand } from '../geraet';
+import { beiAenderung, installationAnbieten, installieren, istApple, istFirefox, istInstalliert, kannInstallieren, offlineStand } from '../geraet';
 import { naechsteUebung } from '../kern/lernplan';
 import { alsSicherung, ausSicherung, PROBEN, status } from '../kern/lernstand';
 import { tagAus, tagText, tagVon } from '../kern/zeit';
@@ -219,9 +219,9 @@ export function installation(): Seite {
         : h(
             'ol',
             {},
-            h('li', {}, bild('M12 5v.01M12 12v.01M12 19v.01'), h('span', {}, 'Öffne die Seite in Chrome und tippe oben rechts auf die drei Punkte.')),
-            h('li', {}, bild('M5 4h14v16H5zM12 9v6M9 12h6'), h('span', {}, 'Wähle „Zum Startbildschirm hinzufügen“ oder „App installieren“.')),
-            h('li', {}, bild('M5 13l4 4 10-11'), h('span', {}, 'Tippe auf „Installieren“ und öffne die App vom Startbildschirm.')),
+            h('li', {}, bild('M12 5v.01M12 12v.01M12 19v.01'), h('span', {}, istFirefox() ? 'Tippe neben der Adresse auf die drei Punkte.' : 'Öffne die Seite in Chrome und tippe oben rechts auf die drei Punkte.')),
+            h('li', {}, bild('M5 4h14v16H5zM12 9v6M9 12h6'), h('span', {}, istFirefox() ? 'Wähle „App zum Startbildschirm hinzufügen“. Der Eintrag kann unter „Mehr“ liegen.' : 'Wähle „Zum Startbildschirm hinzufügen“ oder „App installieren“.')),
+            h('li', {}, bild('M5 13l4 4 10-11'), h('span', {}, 'Bestätige und öffne die App vom Startbildschirm.')),
           ),
     );
   auffrischen();

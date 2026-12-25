@@ -168,3 +168,18 @@ test('Android ohne Installationsangebot des Browsers: Hinweis führt zur Anleitu
   await expect(seite.getByRole('button', { name: 'App installieren' })).toBeVisible();
   await kontext.close();
 });
+
+test('Firefox auf Android bekommt seine eigene Anleitung', async ({ browser }) => {
+  const kontext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent: 'Mozilla/5.0 (Android 15; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0',
+  });
+  const seite = await kontext.newPage();
+  await seite.goto('/knotenlehre/');
+  await seite.getByRole('link', { name: /App installieren/ }).click();
+  await expect(seite.getByText('App zum Startbildschirm hinzufügen')).toBeVisible();
+  await expect(seite.getByText('Chrome')).toHaveCount(0);
+  await kontext.close();
+});
