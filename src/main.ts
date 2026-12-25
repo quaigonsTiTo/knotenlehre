@@ -5,7 +5,7 @@ import '@fontsource/barlow-condensed/latin-600.css';
 import './stil.css';
 import { eintrag, type Katalogeintrag } from './daten/knoten';
 import type { Knoten } from './daten/typen';
-import { beiAenderung, istApple, istInstalliert, offlineEinrichten } from './geraet';
+import { beiAenderung, istApple, istFirefoxAndroid, istInstalliert, offlineEinrichten } from './geraet';
 import { fehler, knotenseite, kurs, loesen } from './seiten/knoten';
 import { heuteSeite } from './seiten/heute';
 import { legen } from './seiten/legen';
@@ -38,6 +38,8 @@ const SEITEN: Record<string, () => Seite> = {
 };
 /** Diese Seiten zeigen Stand und Termine und werden bei Änderungen neu aufgebaut. */
 const UEBERSICHTEN = ['heute', 'knoten', 'zeitplan'];
+
+document.documentElement.classList.toggle('firefox-android', istFirefoxAndroid());
 
 const app = document.getElementById('app')!;
 let aktuell: Seite | null = null;
