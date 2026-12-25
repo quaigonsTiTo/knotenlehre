@@ -3,12 +3,12 @@ import { abspielen } from '../ansicht/abspielen';
 import { Buehne } from '../ansicht/buehne';
 import type { Katalogeintrag } from '../daten/knoten';
 import type { Knoten } from '../daten/typen';
-import { dauer } from '../kern/ablauf';
+import { dauer, sekunden } from '../kern/ablauf';
 import { einstellen, einstellungen, eintragen, verlauf } from '../stand';
 import { h, knopf, kopf, legende, schalter, verweis, wahl, type Seite } from '../ui';
 
-/** Sekunden je Schritt. Der erste Schritt legt fast das ganze Tau und braucht länger. */
-const TEMPO = { zuegig: 1.6, langsam: 4 };
+/** Millisekunden zwischen zwei Schritten */
+const PAUSE = { zuegig: 250, langsam: 1500 };
 /** Dauert ein Bild im Mittel länger als so viele Millisekunden, ruckelt es */
 const RUCKELN = 90;
 
@@ -17,7 +17,7 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
   const n = dauer(k);
   const buehne = new Buehne(`${e.name} in 3D, drehbar`);
   let spiegeln = einstellungen().linkshaendig;
-  let tempo: keyof typeof TEMPO = 'zuegig';
+  let tempo: keyof typeof PAUSE = 'zuegig';
   let t = n - 1;
   let laeuft = false;
   let vonHand = false;
@@ -77,11 +77,10 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
     laeuft = true;
     t = ab;
     const schritt = Math.floor(ab + 1e-6);
-    const sekunden = TEMPO[tempo] * (schritt === 0 ? 1.7 : 1) * (schritt + 1 - ab);
     stopp = abspielen(
       ab,
       schritt + 1,
-      sekunden,
+      sekunden(k, schritt, tempo) * (schritt + 1 - ab),
       (neu, bildzeit) => {
         t = neu;
         zeigen();
@@ -90,7 +89,7 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
       () => {
         if (schritt + 1 < n) {
           // Zwischen den Schritten kurz innehalten
-          const pause = setTimeout(() => spielen(schritt + 1), tempo === 'langsam' ? 700 : 150);
+          const pause = setTimeout(() => spielen(schritt + 1), PAUSE[tempo]);
           stopp = () => clearTimeout(pause);
         } else durchgelaufen();
       },

@@ -183,3 +183,23 @@ test('Firefox auf Android bekommt seine eigene Anleitung', async ({ browser }) =
   await expect(seite.getByText('Chrome')).toHaveCount(0);
   await kontext.close();
 });
+
+test('nur der Inhalt scrollt, nie die ganze Seite', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 560 });
+  for (const ort of ['heute', 'knoten', 'zeitplan', 'knoten/palstek/mitmachen']) {
+    await oeffnen(page, ort);
+    const m = await page.evaluate(() => {
+      scrollTo(0, 500);
+      const app = document.getElementById('app')!;
+      app.scrollTop = 1e6;
+      return { seite: scrollY, unten: app.scrollTop + app.clientHeight - app.scrollHeight, hoehe: app.clientHeight - innerHeight };
+    });
+    expect(m.seite).toBe(0);
+    expect(Math.abs(m.unten)).toBeLessThanOrEqual(1);
+    expect(m.hoehe).toBe(0);
+  }
+  // Der letzte Eintrag bleibt über der Hauptnavigation erreichbar
+  await oeffnen(page, 'zeitplan');
+  await page.getByRole('link', { name: 'Stand und Einstellungen' }).click();
+  await expect(page.getByRole('heading', { name: 'Stand sichern' })).toBeVisible();
+});
