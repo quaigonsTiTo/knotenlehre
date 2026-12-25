@@ -29,6 +29,8 @@ export const istInstalliert = () =>
 export const istApple = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const kannInstallieren = () => !!frage;
+/** Nicht jeder Browser meldet, dass er installieren kann. Auf Handys und Tablets führt dann der Weg über das Menü. */
+export const installationAnbieten = () => !istInstalliert() && (istApple() || kannInstallieren() || matchMedia('(pointer: coarse)').matches);
 export async function installieren() {
   await frage?.prompt();
   frage = null;
