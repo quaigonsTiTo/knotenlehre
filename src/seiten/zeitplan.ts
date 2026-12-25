@@ -1,5 +1,5 @@
 import { eintrag } from '../daten/knoten';
-import { beiAenderung, installationAnbieten, installieren, istApple, istFirefox, istInstalliert, kannInstallieren, offlineStand } from '../geraet';
+import { aktualitaet, beiAenderung, FASSUNG, installationAnbieten, installieren, istApple, istFirefox, istInstalliert, kannInstallieren, offlineStand } from '../geraet';
 import { naechsteUebung } from '../kern/lernplan';
 import { alsSicherung, ausSicherung, PROBEN, status } from '../kern/lernstand';
 import { tagAus, tagText, tagVon } from '../kern/zeit';
@@ -175,6 +175,27 @@ export function standSeite(): Seite {
     nachfrage.hidden = false;
     frage.focus();
   }, 'neben');
+  const neueste = h('p', {}, 'Sucht nach einer neueren Fassung …');
+  // Beim Neuladen übernimmt die App die wartende Fassung
+  const aktualisieren = knopf('Jetzt aktualisieren', () => location.reload(), 'haupt', { hidden: true });
+  void aktualitaet().then((a) => {
+    neueste.textContent = {
+      aktuell: 'Du hast die neueste Fassung.',
+      neu: 'Eine neuere Fassung ist geladen.',
+      offline: 'Keine Verbindung. Ob es eine neuere Fassung gibt, lässt sich gerade nicht prüfen.',
+      unbekannt: 'Ob es eine neuere Fassung gibt, lässt sich in diesem Browser nicht prüfen.',
+    }[a];
+    aktualisieren.hidden = a !== 'neu';
+  });
+  const offlineText = h('p', {});
+  const offlineZeigen = () => {
+    offlineText.textContent = {
+      nein: 'Offline-Betrieb ist in diesem Browser nicht möglich.',
+      laedt: 'Die App wird für offline geladen …',
+      bereit: 'Offline bereit. Du brauchst kein Internet mehr.',
+    }[offlineStand()];
+  };
+  offlineZeigen();
   const einst = einstellungen();
   const paar = (titel: string, text: string, el: Node) =>
     h('div', { class: 'einstellung' }, h('div', {}, h('strong', {}, titel), h('small', {}, text)), el);
@@ -219,13 +240,17 @@ export function standSeite(): Seite {
         loeschen,
         nachfrage,
         h('h2', {}, 'Dieses Gerät'),
-        h('p', {}, { nein: 'Offline-Betrieb ist in diesem Browser nicht möglich.', laedt: 'Die App wird für offline geladen …', bereit: 'Offline bereit. Du brauchst kein Internet mehr.' }[offlineStand()]),
+        h('p', {}, `Fassung vom ${FASSUNG.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} Uhr`),
+        neueste,
+        aktualisieren,
+        offlineText,
         istInstalliert()
           ? h('p', {}, 'Auf dem Startbildschirm installiert.')
           : installationAnbieten() && verweis('App installieren', '#/installation', 'neben'),
         h('p', { class: 'leise' }, h('a', { href: 'lizenzen.txt', target: '_blank' }, 'Lizenzen der verwendeten Schriften und Bibliotheken')),
       ),
     ),
+    ende: beiAenderung(offlineZeigen),
   };
 }
 
