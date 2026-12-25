@@ -61,7 +61,7 @@ function zeigen(fokus: boolean) {
   gezeigterTag = heute();
   document.title = `${aktuell.titel} · Knotenlehre`;
   app.replaceChildren(aktuell.el);
-  scrollTo(0, 0);
+  app.scrollTop = 0;
   if (fokus) app.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
 }
 const istUebersicht = () => ort.length === 1 && UEBERSICHTEN.includes(ort[0]);

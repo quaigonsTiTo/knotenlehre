@@ -1,4 +1,4 @@
-// Stufe 3: Die App stellt eine Aufgabe von Bord, man wählt den Knoten und legt ihn
+// Stufe 4, ohne Tau möglich: Die App stellt eine Aufgabe von Bord, man wählt den Knoten und legt ihn
 import { eintrag, KATALOG, type Katalogeintrag } from '../daten/knoten';
 import type { Bordaufgabe, Knoten } from '../daten/typen';
 import { losen } from '../kern/lernplan';
@@ -85,11 +85,11 @@ const nochNichts = (): Seite => ({
     'div',
     { class: 'aufgabe' },
     kopf('Freies Üben', '#/heute'),
-    h('h2', {}, 'Erst mitmachen, dann frei üben.'),
+    h('h2', {}, 'Erst geführt legen, dann frei üben.'),
     h(
       'section',
       {},
-      h('p', { class: 'wahlfrage' }, 'Hier kommen nur Knoten vor, die du Schritt für Schritt schon geschafft hast. Bisher ist noch keiner dabei.'),
+      h('p', { class: 'wahlfrage' }, 'Hier kommen nur Knoten vor, die du mit Hilfe schon einmal am Bildschirm gelegt hast. Bisher ist noch keiner dabei.'),
       verweis('Zu den Knoten', '#/knoten', 'hell'),
     ),
   ),

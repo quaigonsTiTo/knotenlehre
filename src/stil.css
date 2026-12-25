@@ -20,14 +20,21 @@
   --rechts: max(20px, env(safe-area-inset-right));
 }
 * { box-sizing: border-box; min-width: 0; }
-html { height: 100%; -webkit-text-size-adjust: 100%; }
+html { height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
   background: var(--grund);
   color: var(--schrift);
   font: 16px/1.4 Barlow, Arial, sans-serif;
-  overflow-x: clip;
+}
+/* Gescrollt wird nur hier, nie die ganze Seite. Sonst blendet der Browser seine Leisten ein und aus,
+   und die Hauptnavigation ändert dabei ihre Höhe. */
+#app {
+  height: 100dvh;
+  overflow: hidden auto;
+  overscroll-behavior: none;
 }
 h1, h2, p, ol { margin: 0; }
 h1, h2 { text-wrap: balance; }
@@ -203,19 +210,17 @@ svg { flex: none; display: block; }
 .runden { flex: none; margin: 0 var(--rechts) 8px var(--links); border-color: var(--tief-leise); }
 .runden button { background: transparent; color: #fff; font-size: 15px; min-height: 40px; }
 .runden button[aria-pressed='true'] { background: #fff; color: var(--marine); }
-.ansage { font: 600 32px/1.05 var(--schmal); text-wrap: balance; }
+.ansage { font: 600 34px/1.1 var(--schmal); text-wrap: balance; }
 .merk { margin-top: 8px; font-size: 18px; }
 /* Den nächsten Weg zeigt nur die Runde mit voller Hilfe */
 .mitmachen:not(.mitweg) .legende span + span { display: none; }
-.mitmachen .feld { min-height: min(330px, 46dvh); }
-.riesig {
-  flex: 1;
-  min-height: 84px;
-  font: 600 32px/1 var(--schmal);
+.mitmachen .feld { min-height: min(270px, 40dvh); }
+.weiter {
+  margin-top: auto;
   position: relative;
   overflow: hidden;
 }
-.riesig.laeuft::after {
+.weiter.laeuft::after {
   content: '';
   position: absolute;
   left: 0;
@@ -410,7 +415,6 @@ article + article { margin-top: 14px; }
   .feld { gap: 8px; padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
   .feld .knopf { min-height: 48px; }
   .feld .knopf.klein { min-height: 44px; }
-  .feld .riesig { min-height: 64px; font-size: 28px; }
   .feld h2 { font-size: 32px; }
   .ansage { font-size: 27px; }
   .merk { font-size: 16px; }
@@ -432,7 +436,6 @@ article + article { margin-top: 14px; }
   .uebung > .legende { grid-area: legende; justify-content: flex-start; gap: 24px; }
   .uebung > .runden { grid-area: runden; margin: 0; border-radius: 0; }
   .uebung > .feld, .uebung > .feldhalter { grid-area: feld; overflow-y: auto; }
-  .riesig { flex: none; }
   .feld .unten { margin-top: 8px; }
   .held p { width: 260px; }
   .vergleich { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -440,7 +443,6 @@ article + article { margin-top: 14px; }
 }
 @media (min-width: 800px) {
   .held .heldtext, .held .knopf { width: 100%; max-width: 600px; margin-inline: auto; }
-  .riesig { min-height: 110px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .kopf { min-height: 48px; }

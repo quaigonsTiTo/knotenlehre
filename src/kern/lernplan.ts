@@ -19,11 +19,11 @@ export interface Aufgabe {
   uebung: Exclude<Uebung, 'legen'>;
 }
 
-/** Nächste Übung für einen Knoten, oder null, wenn heute nichts ansteht */
+/** Nächste Übung für einen Knoten: ansehen, am Bildschirm legen, am Tau knüpfen, Proben. null, wenn heute nichts ansteht. */
 export function naechsteUebung(v: Verlauf, heute: number): Aufgabe['uebung'] | null {
   if (v.stufe2 !== null) return v.faellig !== null && v.faellig <= heute ? 'probe' : null;
-  if (!v.vorfuehrungen && !v.runde) return 'vorfuehrung';
-  return v.runde < 2 ? 'mitmachen' : 'gefuehrt';
+  if (!v.vorfuehrungen && !v.runde && !v.gefuehrt) return 'vorfuehrung';
+  return v.gefuehrt ? 'mitmachen' : 'gefuehrt';
 }
 
 /** Zuerst fällige Proben, die am längsten überfällige vorn. Danach neue Knoten in der empfohlenen Reihenfolge. */
@@ -35,10 +35,10 @@ export function anstehend(eintraege: Eintrag[], heute: number): Aufgabe[] {
   return alle.sort((a, b) => (a.faellig === b.faellig ? 0 : a.faellig - b.faellig)).map(({ id, uebung }) => ({ id, uebung }));
 }
 
-/** Lost einen Knoten fürs freie Üben. Fällige und fehlerhafte kommen häufiger dran. */
+/** Lost einen Knoten fürs freie Üben am Bildschirm. Dafür genügt es, ihn einmal geführt gelegt zu haben. Fällige und fehlerhafte kommen häufiger dran. */
 export function losen(eintraege: Eintrag[], heute: number, zufall = Math.random): string | null {
   const topf = eintraege
-    .filter(({ verlauf }) => verlauf.stufe2 !== null)
+    .filter(({ verlauf }) => verlauf.gefuehrt || verlauf.stufe2 !== null)
     .map(({ id, verlauf: v }) => ({
       id,
       gewicht: (v.faellig !== null && v.faellig <= heute ? 3 : 1) * (v.legenOffen || v.letzteProbe === false ? 2 : 1),
@@ -55,6 +55,8 @@ export type Prognose =
   | { art: 'frueh' }
   /** Zwei Wochen nicht geübt */
   | { art: 'pause' }
+  /** Zuletzt nur am Bildschirm geübt. Ob ein Knoten sitzt, zeigt erst das Tau. */
+  | { art: 'ohneTau' }
   | { art: 'fertig' }
   | {
       art: 'termin';
@@ -120,6 +122,7 @@ export function prognose(eintraege: Eintrag[], ereignisse: Ereignis[], heute: nu
   const fenster = Math.min(FENSTER, heute - erster + 1);
   const zuletzt = geuebt.filter((e) => e.tag > heute - fenster);
   const uebungstage = new Set(zuletzt.map((e) => e.tag)).size;
+  if (!zuletzt.some((e) => e.uebung === 'probe' || e.uebung === 'mitmachen')) return { art: 'ohneTau' };
   const proben = zuletzt.filter((e) => e.uebung === 'probe');
   const durchgaenge = proben.length + zuletzt.filter((e) => e.uebung === 'gefuehrt').length;
   const tempo: Tempo = {

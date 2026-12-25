@@ -1,6 +1,6 @@
 // Der Ablauf eines Knotens als Zeitachse: 0 bis n sind die Schritte, die letzte Einheit ist das Festziehen.
 import type { Knoten } from '../daten/typen';
-import { gespiegelt, kreuzungen, zwischen, type Kreuzung, type Kurve } from './kurve';
+import { abstand, gespiegelt, kreuzungen, zwischen, type Kreuzung, type Kurve } from './kurve';
 
 export const dauer = (k: Knoten) => k.grenzen.length;
 const legeEnde = (k: Knoten) => k.grenzen.length - 1;
@@ -25,6 +25,27 @@ export function kurveBei(k: Knoten, t: number, spiegeln = false): Kurve {
   }
   return spiegeln ? gespiegelt(p, -1) : p;
 }
+
+/** Seillängen je Sekunde. Überall gleich, damit die Bewegung zwischen den Schritten nicht springt. */
+export const TEMPO = { zuegig: 4.5, mitmachen: 1.7, langsam: 1.1 };
+
+const wege = new WeakMap<Knoten, number[]>();
+/** Wie weit sich das Tau in jedem Schritt bewegt */
+function schrittwege(k: Knoten) {
+  let w = wege.get(k);
+  if (!w) {
+    w = k.grenzen.slice(1).map((ende, i) => {
+      let summe = 0;
+      for (let j = k.grenzen[i]; j < ende; j++) summe += abstand(k.kurve[j], k.kurve[j + 1]);
+      return summe;
+    });
+    // Beim Festziehen zählt der Punkt, der sich am weitesten bewegt
+    w.push(k.festziehen.slice(1).reduce((s, bild, n) => s + Math.max(...bild.map((q, i) => abstand(q, k.festziehen[n][i]))), 0));
+    wege.set(k, w);
+  }
+  return w;
+}
+export const sekunden = (k: Knoten, schritt: number, tempo: keyof typeof TEMPO) => schrittwege(k)[schritt] / TEMPO[tempo];
 
 /** Kreuzungen, die die Spitze gleich erreicht und mit ihrer Dicke schon berührt */
 export function vorDerSpitze(k: Knoten, t: number, spiegeln = false): Kreuzung[] {
