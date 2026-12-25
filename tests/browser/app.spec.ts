@@ -210,3 +210,29 @@ test('nur der Inhalt scrollt, nie die ganze Seite', async ({ page }) => {
   await page.getByRole('link', { name: 'Stand und Einstellungen' }).click();
   await expect(page.getByRole('heading', { name: 'Stand sichern' })).toBeVisible();
 });
+
+test('Vorlesen spielt die Aufnahme zum Schritt, auch ohne Internet', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    const spiele = HTMLMediaElement.prototype.play;
+    const w = window as unknown as { gespielt: number[]; geraetestimme: number };
+    w.gespielt = [];
+    w.geraetestimme = 0;
+    speechSynthesis.speak = () => void w.geraetestimme++;
+    HTMLMediaElement.prototype.play = async function () {
+      await spiele.call(this);
+      w.gespielt.push(this.duration);
+    };
+  });
+  await oeffnen(page, 'heute');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.reload();
+  await page.goto('./#/knoten/palstek/mitmachen');
+  const anzahl = () => page.evaluate(() => (window as unknown as { gespielt: number[] }).gespielt.length);
+  await page.getByRole('button', { name: 'Vorlesen' }).click();
+  await expect.poll(anzahl).toBe(1);
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await expect.poll(anzahl).toBe(2);
+  expect(await page.evaluate(() => (window as unknown as { gespielt: number[] }).gespielt.every((d) => d > 1))).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { geraetestimme: number }).geraetestimme)).toBe(0);
+});

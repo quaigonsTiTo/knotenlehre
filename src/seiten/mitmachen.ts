@@ -4,8 +4,9 @@ import { Buehne } from '../ansicht/buehne';
 import type { Katalogeintrag } from '../daten/knoten';
 import type { Knoten } from '../daten/typen';
 import { dauer, sekunden, wegImSchritt } from '../kern/ablauf';
-import { kannVorlesen, stumm, vorlesen, wachHalten } from '../geraet';
+import { wachHalten } from '../geraet';
 import { einstellen, einstellungen, eintragen, verlauf } from '../stand';
+import { mitSchritt, nurMerkhilfe, stumm, vorbereiten, vorlesen } from '../vorlesen';
 import { h, knopf, kopf, legende, schalter, verweis, wahl, type Seite } from '../ui';
 
 type Runde = 1 | 2 | 3;
@@ -18,6 +19,7 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
   const spiegeln = einstellungen().linkshaendig;
   const buehne = new Buehne(`${e.name}, Bild zum aktuellen Schritt`);
   const wachFrei = wachHalten();
+  vorbereiten(k);
   const zaehler = h('span', { class: 'zaehler' });
   const feld = h('div', { class: 'feldhalter' });
   const seite = h('div', { class: 'uebung mitmachen' });
@@ -44,8 +46,7 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
 
   const sprechen = () => {
     if (!einstellungen().vorlesen || runde === 3) return;
-    const s = k.schritte[schritt];
-    vorlesen(runde === 1 ? `Schritt ${schritt + 1}. ${s.text}` : (s.merk ?? s.text));
+    void vorlesen(runde === 1 ? mitSchritt(k, schritt) : nurMerkhilfe(k, schritt));
   };
 
   const weiter = () => {
@@ -81,8 +82,7 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
         h(
           'div',
           { class: 'zwei' },
-          kannVorlesen() &&
-            schalter(
+          schalter(
               'Vorlesen',
               einstellungen().vorlesen,
               (an) => {
