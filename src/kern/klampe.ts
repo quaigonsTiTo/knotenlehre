@@ -32,10 +32,7 @@ function querungen(p: Kurve, liegtOben?: (i: number, j: number) => boolean): Kre
   return aus;
 }
 
-/** Bereich des Fußes. Dort bleibt das Bild frei: keine Schilder und keine Farbe am Tau, nur an den Hörnern. */
-export const imFuss = (x: number, y: number) => Math.abs(x) < FUSS && Math.abs(y) < FUSS;
-
-/** Über dem Fuß kann das Tau nur oben laufen. Dort gibt es nichts zu entscheiden. */
+/** Über dem Fuß kann das Tau nur oben laufen. Dort gibt es nichts zu entscheiden, also auch kein Schild und keine Farbe. */
 export const ueberDemFuss = (c: Kreuzung) => !!c.horn && Math.abs(c.x) < FUSS;
 
 /** Kreuzungen des Taus mit sich selbst und mit dem Bauteil, in der Reihenfolge des Legens */
