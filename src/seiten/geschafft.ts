@@ -28,13 +28,20 @@ export function geschafft(e: Katalogeintrag & { knoten: Knoten }, o: Optionen): 
   const weiter = () => {
     const v = verlauf(k.id);
     const stufe2 = v.stufe2 !== null;
-    if (o.gefuehrt && !stufe2) {
-      text.textContent = 'So sieht er festgezogen aus. Jetzt fehlt noch ein Durchgang am Tau ohne Bewegtbild.';
-      unten.replaceChildren(verweis('Tau nehmen und mitmachen', `#/knoten/${k.id}/mitmachen`));
+    if (!stufe2) {
+      const amTau = `#/knoten/${k.id}/mitmachen`;
+      text.textContent = o.gefuehrt
+        ? 'So sieht er festgezogen aus. Knüpf ihn jetzt mit echtem Tau. Hast du keins zur Hand, übst du am Bildschirm weiter.'
+        : 'So sieht er festgezogen aus. Ob er sitzt, zeigt nur das echte Tau.';
+      unten.replaceChildren(
+        ...(o.gefuehrt
+          ? [verweis('Am Tau knüpfen', amTau), verweis('Ohne Tau weiterüben', '#/ueben', 'neben')]
+          : [verweis('Nächste Aufgabe', '#/ueben'), verweis('Am Tau knüpfen', amTau, 'neben')]),
+      );
       return;
     }
     text.textContent = o.gefuehrt
-      ? `So sieht er festgezogen aus. Stufe 2 ist geschafft. Ab jetzt zählen ${PROBEN} Proben am Tau.`
+      ? `So sieht er festgezogen aus. Ab jetzt zählen ${PROBEN} Proben am Tau.`
       : 'So sieht er festgezogen aus. Ob er sitzt, zeigt nur das echte Tau.';
     unten.replaceChildren(
       verweis(status(v) === 'Sitzt' ? 'Auffrischen am Tau' : 'Jetzt am Tau', `#/knoten/${k.id}/probe`),

@@ -16,11 +16,11 @@ function ansage({ id, uebung }: Aufgabe): { text: string; knopf: string; ziel: s
   const v = verlauf(id);
   switch (uebung) {
     case 'vorfuehrung':
-      return { text: 'Sieh ihn dir erst an, dann machst du am Tau mit.', knopf: `${name} ansehen`, ziel: `#/knoten/${id}/vorfuehrung` };
+      return { text: 'Sieh ihn dir erst an, dann legst du ihn selbst.', knopf: `${name} ansehen`, ziel: `#/knoten/${id}/vorfuehrung` };
     case 'mitmachen':
-      return { text: 'Nimm dein Tau und mach Schritt für Schritt mit.', knopf: `${name} mitmachen`, ziel: `#/knoten/${id}/mitmachen` };
+      return { text: 'Am Bildschirm klappt er. Jetzt mit echtem Tau.', knopf: `${name} am Tau knüpfen`, ziel: `#/knoten/${id}/mitmachen` };
     case 'gefuehrt':
-      return { text: 'Am Tau klappt er. Leg ihn jetzt am Bildschirm.', knopf: `${name} legen`, ziel: `#/knoten/${id}/gefuehrt` };
+      return { text: 'Leg ihn jetzt selbst, die App zeigt dir den Weg.', knopf: `${name} legen`, ziel: `#/knoten/${id}/gefuehrt` };
     case 'probe': {
       const nr = v.bestanden.length;
       const text =
@@ -46,6 +46,8 @@ export function prognosetext(): { satz: string; dazu: string } | null {
       return null;
     case 'pause':
       return { satz: 'Zwei Wochen Pause. Steig heute wieder ein.', dazu: 'Ein neuer Termin erscheint, sobald du wieder übst.' };
+    case 'ohneTau':
+      return { satz: 'Ohne Tau ist kein Termin abzusehen.', dazu: 'Üben am Bildschirm hilft weiter. Ob ein Knoten sitzt, zeigen erst die Proben am Tau.' };
     case 'fertig':
       return { satz: `${wer}.`, dazu: 'Bis zum Törn genügt es, alle zwei Wochen aufzufrischen.' };
     case 'termin': {
@@ -75,6 +77,8 @@ export function heuteSeite(): Seite {
   const a = dran
     ? ansage(dran)
     : { text: `Heute steht nichts an. Nächste Probe ${datumMitAm(naechste)}.`, knopf: 'Trotzdem frei üben', ziel: '#/ueben' };
+
+  const brauchtTau = dran?.uebung === 'mitmachen' || dran?.uebung === 'probe';
 
   const hinweise: Node[] = [];
   if (!speicherbar)
@@ -119,7 +123,9 @@ export function heuteSeite(): Seite {
           const b = ansage(r);
           return zeile(standzeichen(status(verlauf(r.id))), eintrag(r.id)!.name, b.text, b.ziel);
         }),
-        zeile(zeichen('knoten', 28), 'Frei üben', 'Zufällige Aufgabe, jederzeit', '#/ueben'),
+        brauchtTau
+          ? zeile(zeichen('knoten', 28), 'Kein Tau zur Hand?', 'Am Bildschirm frei weiterüben', '#/ueben')
+          : zeile(zeichen('knoten', 28), 'Frei üben', 'Zufällige Aufgabe am Bildschirm, jederzeit', '#/ueben'),
         h(
           'p',
           { class: 'leise' },

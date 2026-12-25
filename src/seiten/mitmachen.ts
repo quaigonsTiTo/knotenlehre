@@ -1,9 +1,9 @@
-// Stufe 2: am echten Tau mitmachen. Die Hilfen verschwinden in drei Runden.
+// Stufe 3: am echten Tau mitmachen. Die Hilfen verschwinden in drei Runden.
 import { abspielen, wenigBewegung } from '../ansicht/abspielen';
 import { Buehne } from '../ansicht/buehne';
 import type { Katalogeintrag } from '../daten/knoten';
 import type { Knoten } from '../daten/typen';
-import { dauer, wegImSchritt } from '../kern/ablauf';
+import { dauer, sekunden, wegImSchritt } from '../kern/ablauf';
 import { kannVorlesen, stumm, vorlesen, wachHalten } from '../geraet';
 import { einstellen, einstellungen, eintragen, verlauf } from '../stand';
 import { h, knopf, kopf, legende, schalter, verweis, wahl, type Seite } from '../ui';
@@ -35,7 +35,7 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
   /** Wiederholt die Bewegung eines Schritts, bis man weitertippt */
   const schleife = (i: number) => {
     const weg = wegImSchritt(k, i, spiegeln);
-    stopp = abspielen(i, i + 1, i ? 2.6 : 5, (t) => buehne.zeige(k, t, spiegeln, weg), () => {
+    stopp = abspielen(i, i + 1, sekunden(k, i, 'mitmachen'), (t) => buehne.zeige(k, t, spiegeln, weg), () => {
       if (wenigBewegung()) return;
       const pause = setTimeout(() => schleife(i), 1500);
       stopp = () => clearTimeout(pause);
@@ -61,7 +61,7 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
     zaehler.textContent = `${schritt + 1} von ${n}`;
     if (runde === 1) schleife(schritt);
     else buehne.zeige(k, schritt + 1, spiegeln);
-    const weiterKnopf = knopf(schritt < n - 1 ? 'Weiter' : 'Fertig', weiter, 'haupt', { class: 'knopf haupt riesig' });
+    const weiterKnopf = knopf(schritt < n - 1 ? 'Weiter' : 'Fertig', weiter, 'haupt', { class: 'knopf haupt weiter' });
     const uhrStellen = () => {
       clearTimeout(uhr);
       weiterKnopf.classList.toggle('laeuft', einstellungen().laeuftVonSelbst);
@@ -129,7 +129,7 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
         { class: 'feld' },
         h('div', { 'aria-live': 'polite' }, ansage, merk),
         tipp,
-        knopf('Fertig geknüpft', fertig, 'haupt', { class: 'knopf haupt riesig' }),
+        knopf('Fertig geknüpft', fertig, 'haupt', { class: 'knopf haupt weiter' }),
       ),
     );
   };
@@ -171,9 +171,9 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
     const text = {
       1: 'Runde 1 ist geschafft. Lös den Knoten und knüpf ihn noch einmal, jetzt nur mit Bildern und Merkhilfe.',
       2: v.gefuehrt
-        ? 'Runde 2 ist geschafft. In Runde 3 siehst du nur noch das fertige Bild.'
+        ? 'Runde 2 ist geschafft. In Runde 3 siehst du nur noch das fertige Bild. Ab jetzt zählen auch Proben am Tau.'
         : 'Runde 2 ist geschafft. In Runde 3 siehst du nur noch das fertige Bild. Du kannst auch gleich am Bildschirm legen.',
-      3: v.gefuehrt ? 'Du knüpfst ihn ohne Anleitung. Stufe 2 ist geschafft.' : 'Du knüpfst ihn ohne Anleitung. Jetzt noch einmal am Bildschirm legen.',
+      3: v.gefuehrt ? 'Du knüpfst ihn ohne Anleitung. Jetzt zählen die Proben am Tau.' : 'Du knüpfst ihn ohne Anleitung. Jetzt noch einmal am Bildschirm legen.',
     }[runde];
     const naechste = runde < 3 ? ((runde + 1) as Runde) : null;
     const titel = h('h2', { tabindex: -1 }, 'Geschafft');

@@ -21,7 +21,7 @@ export interface Kreuzung {
   spitze?: boolean;
 }
 
-const abstand = (a: Punkt, b: Punkt) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+export const abstand = (a: Punkt, b: Punkt) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export const zwischen = (a: Punkt, b: Punkt, t: number): Punkt => [
   a[0] + (b[0] - a[0]) * t,

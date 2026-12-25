@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anstehend, losen, prognose, type Eintrag } from '../src/kern/lernplan';
+import { anstehend, losen, naechsteUebung, prognose, type Eintrag } from '../src/kern/lernplan';
 import { leererVerlauf, probeEintragen, stufe2Geschafft, verlaufAus, type Ereignis } from '../src/kern/lernstand';
 import { istTermine, VORGABE } from '../src/kern/termine';
 import { tagAus, tagText, tagVon } from '../src/kern/zeit';
@@ -23,7 +23,18 @@ describe('Nächste Übung', () => {
     ]);
   });
 
-  it('lost nur Knoten, die Stufe 2 bestanden haben, und bevorzugt fällige und fehlerhafte', () => {
+  it('führt vom Ansehen über den Bildschirm ans Tau', () => {
+    const v = leererVerlauf();
+    expect(naechsteUebung(v, 9)).toBe('vorfuehrung');
+    v.vorfuehrungen = 1;
+    expect(naechsteUebung(v, 9)).toBe('gefuehrt');
+    v.gefuehrt = true;
+    expect(naechsteUebung(v, 9)).toBe('mitmachen');
+    // Ohne Tau geht es mit freiem Üben weiter
+    expect(losen([{ id: 'a', verlauf: v }], 9)).toBe('a');
+  });
+
+  it('lost nur schon gelegte Knoten und bevorzugt fällige und fehlerhafte', () => {
     expect(losen([neu('a')], 9)).toBeNull();
     const e = [neu('a'), geuebt('ruhig', 9), geuebt('dran', 7, [[8, false]])];
     const zahl = { ruhig: 0, dran: 0 } as Record<string, number>;
@@ -60,6 +71,12 @@ describe('Prognose', () => {
     if (p.art !== 'termin') return;
     expect(p.tag).toBeGreaterThanOrEqual(start + 11);
     expect(p.tag).toBeLessThan(start + 30);
+  });
+
+  it('nennt keinen Termin, wenn zuletzt nur am Bildschirm geübt wurde', () => {
+    const e = uebe([0]).slice(1);
+    const legen = [3, 6, 9].map((t): Ereignis => ({ ...e[0], uebung: 'legen', zeit: new Date(2027, 2, 1 + t, 20).toISOString() }));
+    expect(rechne([...e, ...legen], 9)).toEqual({ art: 'ohneTau' });
   });
 
   it('meldet „fertig“, wenn alles sitzt', () => expect(rechne(uebe([0, 1, 4, 11]), 11)).toEqual({ art: 'fertig' }));

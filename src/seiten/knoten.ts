@@ -5,13 +5,14 @@ import type { Knoten } from '../daten/typen';
 import { dauer } from '../kern/ablauf';
 import { PROBEN, status } from '../kern/lernstand';
 import { einstellungen, verlauf } from '../stand';
-import { h, knopf, kopf, legende, navigation, standzeichen, svg, verweis, zeichen, type Seite } from '../ui';
+import { h, knopf, kopf, legende, navigation, standzeichen, svg, verweis, zeichen, zeile, type Seite } from '../ui';
 
 type Gebaut = Katalogeintrag & { knoten: Knoten };
 
 const standtext = (id: string) => {
   const v = verlauf(id);
   const s = status(v);
+  if (v.stufe2 === null && s === 'In Übung') return 'In Übung, noch ohne Probe';
   return s === 'In Übung' && v.bestanden.length < PROBEN ? `In Übung, ${v.bestanden.length} von ${PROBEN} Proben` : s;
 };
 
@@ -82,7 +83,6 @@ export function knotenseite(e: Gebaut): Seite {
       zeichen('weiter'),
     );
   const pfad = `#/knoten/${k.id}`;
-  const stufe2 = v.stufe2 !== null;
   return {
     titel: e.name,
     el: h(
@@ -102,28 +102,27 @@ export function knotenseite(e: Gebaut): Seite {
           h('p', { class: 'kasten' }, `Der Handgriff hat sich geändert, deshalb beginnen die Proben neu. ${k.aenderung ?? ''}`),
         h('p', { class: 'zweck' }, k.zweck),
         stufe(1, 'Vorführung', v.vorfuehrungen ? 'Angesehen' : 'Einmal zügig, einmal langsam', v.vorfuehrungen > 0, `${pfad}/vorfuehrung`),
-        stufe(
-          2,
-          'Schritt für Schritt',
-          stufe2 ? 'Am Tau geschafft' : v.runde >= 2 ? 'Am Tau geschafft, noch geführt legen' : v.runde ? 'Runde 1 von 3 geschafft' : 'Am Tau mitmachen',
-          stufe2,
-          v.runde >= 2 && !stufe2 ? `${pfad}/gefuehrt` : `${pfad}/mitmachen`,
-        ),
+        stufe(2, 'Am Bildschirm legen', v.gefuehrt ? 'Mit Hilfe gelegt' : 'Die App zeigt dir den Weg', v.gefuehrt, `${pfad}/gefuehrt`),
         stufe(
           3,
-          'Freies Üben',
-          stufe2 ? (v.bestanden.length < PROBEN ? `${v.bestanden.length} von ${PROBEN} Proben am Tau` : status(v)) : 'Nach Stufe 2',
-          v.bestanden.length >= PROBEN,
-          '#/ueben',
+          'Am Tau knüpfen',
+          v.runde ? `Runde ${v.runde} von 3 geschafft` : 'Schritt für Schritt mit echtem Tau',
+          v.runde >= 2 || v.bestanden.length > 0,
+          `${pfad}/mitmachen`,
+        ),
+        stufe(4, 'Frei üben', 'Aufgaben am Bildschirm, auch ohne Tau', false, '#/ueben'),
+        zeile(
+          standzeichen(status(v)),
+          'Probe am Tau',
+          v.bestanden.length < PROBEN ? `${v.bestanden.length} von ${PROBEN} bestanden. Erst damit gilt er als gelernt.` : status(v),
+          `${pfad}/probe`,
         ),
         h(
           'div',
-          { class: 'drei abstand' },
-          verweis('Prüfen', `${pfad}/probe`, 'klein'),
+          { class: 'zwei abstand' },
           verweis('Lösen', `${pfad}/loesen`, 'klein'),
           verweis('Fehler', `${pfad}/fehler`, 'klein'),
         ),
-        stufe2 && h('p', { class: 'leise' }, h('a', { href: `${pfad}/gefuehrt` }, 'Noch einmal geführt legen')),
       ),
       navigation('knoten'),
     ),

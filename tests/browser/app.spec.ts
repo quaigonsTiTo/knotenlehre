@@ -88,22 +88,29 @@ test('freies Üben: nach dem zweiten Fehlversuch erscheint die Lösung', async (
   expect((await gespeichert(page)).at(-1)).toMatchObject({ uebung: 'legen', gelungen: false });
 });
 
-test('Stufe 2: mitmachen, geführt legen, danach steht die Probe an', async ({ page }) => {
-  await oeffnen(page, 'knoten/palstek/mitmachen');
+test('erst am Bildschirm legen, ohne Tau weiterüben, dann am Tau knüpfen', async ({ page }) => {
+  await oeffnen(page, 'heute', [ereignis(0.1, 'vorfuehrung')]);
+  await page.getByRole('link', { name: 'Palstek legen' }).click();
+  await ziehen(page);
+  for (let k = 0; k < kr.length; k++) if (!kr[k].oben) await antippen(page, k);
+  await page.getByRole('button', { name: 'Prüfen' }).click();
+  await page.getByRole('button', { name: 'Festziehen' }).click();
+  await page.getByRole('link', { name: 'Ohne Tau weiterüben' }).click();
+  await expect(page.getByText('Welchen Knoten nimmst du?')).toBeVisible();
+
+  // „Heute“ schlägt das Tau vor und bietet den Weg ohne Tau an
+  await page.goto('./#/heute');
+  await expect(page.getByRole('link', { name: /Kein Tau zur Hand/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Palstek am Tau knüpfen' }).click();
   for (const runde of [1, 2]) {
     for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Weiter', exact: true }).click();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     await page.getByRole('button', { name: 'Ja, geschafft' }).click();
     if (runde === 1) await page.getByRole('button', { name: 'Weiter mit Runde 2' }).click();
   }
-  await page.getByRole('link', { name: 'Palstek geführt legen' }).click();
-  await ziehen(page);
-  for (let k = 0; k < kr.length; k++) if (!kr[k].oben) await antippen(page, k);
-  await page.getByRole('button', { name: 'Prüfen' }).click();
-  await page.getByRole('button', { name: 'Festziehen' }).click();
-  await expect(page.locator('.feld')).toContainText('Stufe 2 ist geschafft');
+  await expect(page.locator('.feld')).toContainText('zählen auch Proben am Tau');
   await page.goto('./#/knoten/palstek');
-  await expect(page.locator('main')).toContainText('0 von 3 Proben am Tau');
+  await expect(page.locator('main')).toContainText('0 von 3 bestanden');
 });
 
 test('Probe am Tau: Fehlerbild zählt als misslungen, richtige Probe wird gezählt', async ({ page }) => {
@@ -182,4 +189,24 @@ test('Firefox auf Android bekommt seine eigene Anleitung', async ({ browser }) =
   await expect(seite.getByText('App zum Startbildschirm hinzufügen')).toBeVisible();
   await expect(seite.getByText('Chrome')).toHaveCount(0);
   await kontext.close();
+});
+
+test('nur der Inhalt scrollt, nie die ganze Seite', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 560 });
+  for (const ort of ['heute', 'knoten', 'zeitplan', 'knoten/palstek/mitmachen']) {
+    await oeffnen(page, ort);
+    const m = await page.evaluate(() => {
+      scrollTo(0, 500);
+      const app = document.getElementById('app')!;
+      app.scrollTop = 1e6;
+      return { seite: scrollY, unten: app.scrollTop + app.clientHeight - app.scrollHeight, hoehe: app.clientHeight - innerHeight };
+    });
+    expect(m.seite).toBe(0);
+    expect(Math.abs(m.unten)).toBeLessThanOrEqual(1);
+    expect(m.hoehe).toBe(0);
+  }
+  // Der letzte Eintrag bleibt über der Hauptnavigation erreichbar
+  await oeffnen(page, 'zeitplan');
+  await page.getByRole('link', { name: 'Stand und Einstellungen' }).click();
+  await expect(page.getByRole('heading', { name: 'Stand sichern' })).toBeVisible();
 });

@@ -17,7 +17,7 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
   const setzen = (titel: string, ...kinder: Parameters<typeof h>[2][]) => {
     const ueberschrift = h('h2', { class: 'gross', tabindex: -1 }, titel);
     inhalt.replaceChildren(...[ueberschrift, ...kinder].filter((x): x is HTMLElement => x instanceof Node));
-    scrollTo(0, 0);
+    inhalt.closest('#app')?.scrollTo(0, 0);
     if (inhalt.isConnected) ueberschrift.focus({ preventScroll: true });
   };
   const misslungen = () => eintragen({ knoten: k.id, uebung: 'probe', gelungen: false, fassung: k.fassung });
@@ -31,6 +31,7 @@ export function probe(e: Katalogeintrag & { knoten: Knoten }): Seite {
         { class: 'unten' },
         knopf('Fertig geknüpft', vergleichen),
         verweis('Ich brauche noch die Anleitung', `#/knoten/${k.id}/mitmachen`, 'neben'),
+        h('p', { class: 'leise mitte' }, 'Kein Tau zur Hand? ', h('a', { href: '#/ueben' }, 'Am Bildschirm üben')),
       ),
     );
 

@@ -24,11 +24,18 @@ const v = (e: Ereignis[], fassung = 1) => verlaufAus(e, 'palstek', fassung);
 const d = (monat: number, tag: number) => tagVon(new Date(2027, monat - 1, tag));
 
 describe('Stand eines Knotens', () => {
-  it('bleibt neu, bis Stufe 2 am Tau und am Bildschirm geschafft ist', () => {
+  it('ist nach dem ersten eigenen Legen in Übung, Proben stehen erst nach dem Knüpfen am Tau an', () => {
     expect(status(v([]))).toBe('Neu');
-    expect(status(v([am(3, 1, 'mitmachen', true, { runde: 1 }), am(3, 1, 'gefuehrt')]))).toBe('Neu');
-    expect(status(v([am(3, 1, 'mitmachen', true, { runde: 2 })]))).toBe('Neu');
-    expect(status(v(stufe2(3, 1)))).toBe('In Übung');
+    expect(status(v([am(3, 1, 'vorfuehrung')]))).toBe('Neu');
+    expect(status(v([am(3, 1, 'gefuehrt')]))).toBe('In Übung');
+    expect(v([am(3, 1, 'gefuehrt'), am(3, 1, 'mitmachen', true, { runde: 1 })]).faellig).toBeNull();
+    expect(v(stufe2(3, 1)).faellig).toBe(d(3, 2));
+  });
+
+  it('gilt ohne Tau nie als geschafft, auch nach vielen Aufgaben am Bildschirm', () => {
+    const e = [am(3, 1, 'gefuehrt'), ...Array.from({ length: 20 }, (_, i) => am(3, 2 + i, 'legen'))];
+    expect(status(v(e))).toBe('In Übung');
+    expect(v(e)).toMatchObject({ stufe2: null, faellig: null, bestanden: [] });
   });
 
   it('ist nach drei Proben am selben Tag geschafft, sitzt aber noch nicht', () => {
