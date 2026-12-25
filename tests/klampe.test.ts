@@ -39,11 +39,11 @@ describe('Klampe', () => {
 
   it('lässt keinen einzelnen Tausch von oben und unten durch', () => {
     const alle = kr(kurve);
-    const letztesHorn = alle.findLast((c) => c.horn)!.e;
+    const letztesHorn = alle.findLast((c) => c.horn && !c.oben)!.e;
     alle.forEach((c, n) => {
       if (c.horn && Math.abs(c.x) < FUSS) return;
       // Das lose Ende darf vorerst auch unter früheren Törns liegen, das klärt der Kapitän
-      if (!c.horn && c.oben && c.e > letztesHorn - 6) return;
+      if (!c.horn && c.oben && c.e > letztesHorn) return;
       expect(pruefeKlampe(alle.map((d, m) => (m === n ? { ...d, oben: !d.oben } : d))).art, `Kreuzung ${n}`).toBe('hinweis');
     });
   });

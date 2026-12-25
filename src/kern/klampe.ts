@@ -32,6 +32,9 @@ function querungen(p: Kurve, liegtOben?: (i: number, j: number) => boolean): Kre
   return aus;
 }
 
+/** Über dem Fuß kann das Tau nur oben laufen. Dort gibt es nichts zu entscheiden, also auch kein Schild. */
+export const ueberDemFuss = (c: Kreuzung) => !!c.horn && Math.abs(c.x) < FUSS;
+
 /** Kreuzungen des Taus mit sich selbst und mit dem Bauteil, in der Reihenfolge des Legens */
 export const alleKreuzungen = (p: Kurve, bauteil?: 'klampe', liegtOben?: (i: number, j: number) => boolean) =>
   bauteil ? [...kreuzungen(p, liegtOben), ...querungen(p, liegtOben)].sort((a, b) => a.e - b.e) : kreuzungen(p, liegtOben);

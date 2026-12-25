@@ -1,7 +1,7 @@
 // Fläche, auf der man das Tau mit dem Finger legt
 import type { Knoten } from '../daten/typen';
 import { pruefer, type Urteil } from '../kern/bewertung';
-import { alleKreuzungen, FUSS, pruefeKlampe } from '../kern/klampe';
+import { alleKreuzungen, pruefeKlampe, ueberDemFuss } from '../kern/klampe';
 import { gespiegelt, type Kreuzung, type Kurve, type Punkt } from '../kern/kurve';
 import { Zeichnung } from './zeichnung';
 
@@ -152,7 +152,7 @@ export class Legeflaeche {
     const schritt = Math.max(0, this.grenzen.findIndex((g) => n < g) - 1);
     return {
       schritt,
-      oben: this.vorlageKr.find((c) => c.e > n)?.oben ?? null,
+      oben: this.vorlageKr.find((c) => c.e > n && !ueberDemFuss(c))?.oben ?? null,
       fertig: n >= this.vorlage.length - 4,
     };
   }
@@ -178,7 +178,7 @@ export class Legeflaeche {
     if (this.k.bauteil) z.klampe();
     if (this.loesung) {
       z.tau(this.vorlage, this.vorlageKr, { faerben: true });
-      z.beschriften(this.vorlage, this.vorlageKr);
+      z.beschriften(this.vorlage, this.vorlageKr.filter((c) => !ueberDemFuss(c)));
       return;
     }
     if (this.o.weg) z.weg(this.vorlage.slice(this.fortschritt()), this.k.bauteil);
@@ -188,7 +188,7 @@ export class Legeflaeche {
     for (const m of this.marken) z.marke(m);
     // An einer Fehlerstelle erscheint das Schild immer
     const markiert = (c: Kreuzung) => this.marken.some((m) => Math.hypot(m[0] - c.x, m[1] - c.y) < 0.05);
-    const sichtbar = this.o.schilder ? alle : alle.filter(markiert);
+    const sichtbar = (this.o.schilder ? alle : alle.filter(markiert)).filter((c) => !ueberDemFuss(c));
     if (sichtbar.length) z.beschriften(this.p, sichtbar);
     else z.schilderLoeschen();
   }
@@ -238,9 +238,8 @@ export class Legeflaeche {
     this.zug = null;
     if (zug.zieht || e.type !== 'pointerup') return;
     const ort = this.el.getBoundingClientRect();
-    const c = this.z.getroffen(zug.x - ort.left, zug.y - ort.top, this.kreuzungen());
-    // Über dem Fuß der Klampe kann das Tau nur oben laufen
-    if (!c || (c.horn && Math.abs(c.x) < FUSS)) return;
+    const c = this.z.getroffen(zug.x - ort.left, zug.y - ort.top, this.kreuzungen().filter((q) => !ueberDemFuss(q)));
+    if (!c) return;
     const name = `${c.i}:${c.j}`;
     if (!this.getauscht.delete(name)) this.getauscht.add(name);
     this.marken = [];
