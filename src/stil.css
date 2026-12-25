@@ -15,10 +15,13 @@
   --auf-knopf: light-dark(#ffffff, #0b2540);
   --wasser1: light-dark(#c9dbe5, #12344f);
   --wasser2: light-dark(#dbe7ee, #0e2840);
+  --sicher-unten: env(safe-area-inset-bottom);
   --schmal: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --links: max(20px, env(safe-area-inset-left));
   --rechts: max(20px, env(safe-area-inset-right));
 }
+/* Firefox auf Android meldet die Höhe der Systemleiste, obwohl die Seite schon darüber endet */
+.firefox-android { --sicher-unten: 0px; }
 * { box-sizing: border-box; min-width: 0; }
 html { height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; }
 body {
@@ -181,7 +184,7 @@ svg { flex: none; display: block; }
 .feldhalter { flex: none; display: flex; }
 .feld {
   flex: 1;
-  padding: 14px var(--rechts) calc(16px + env(safe-area-inset-bottom)) var(--links);
+  padding: 14px var(--rechts) calc(16px + var(--sicher-unten)) var(--links);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -243,7 +246,7 @@ svg { flex: none; display: block; }
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
-  padding: 18px var(--rechts) calc(20px + env(safe-area-inset-bottom)) var(--links);
+  padding: 18px var(--rechts) calc(20px + var(--sicher-unten)) var(--links);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -289,13 +292,13 @@ article + article { margin-top: 14px; }
 .kasten { padding: 12px 14px; border: 2px solid var(--schrift); border-radius: 6px; }
 
 /* ---------- Übersichten ---------- */
-.mitnav { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.mitnav { padding-bottom: calc(76px + var(--sicher-unten)); }
 .hauptnavigation {
   position: fixed;
   inset: auto 0 0;
   z-index: 2;
-  height: calc(76px + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
+  height: calc(76px + var(--sicher-unten));
+  padding-bottom: var(--sicher-unten);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   background: var(--leiste);
@@ -395,7 +398,7 @@ article + article { margin-top: 14px; }
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
-  padding: 16px var(--rechts) calc(24px + env(safe-area-inset-bottom)) var(--links);
+  padding: 16px var(--rechts) calc(24px + var(--sicher-unten)) var(--links);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -412,7 +415,7 @@ article + article { margin-top: 14px; }
 @media (max-height: 740px) and (orientation: portrait) {
   .kopf { min-height: calc(50px + env(safe-area-inset-top)); }
   .legende { min-height: 36px; }
-  .feld { gap: 8px; padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .feld { gap: 8px; padding-top: 10px; padding-bottom: calc(10px + var(--sicher-unten)); }
   .feld .knopf { min-height: 48px; }
   .feld .knopf.klein { min-height: 44px; }
   .feld h2 { font-size: 32px; }
