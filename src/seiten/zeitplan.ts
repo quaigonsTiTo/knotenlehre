@@ -1,5 +1,5 @@
 import { eintrag } from '../daten/knoten';
-import { installieren, istApple, istInstalliert, kannInstallieren, offlineStand } from '../geraet';
+import { beiAenderung, installationAnbieten, installieren, istApple, istInstalliert, kannInstallieren, offlineStand } from '../geraet';
 import { naechsteUebung } from '../kern/lernplan';
 import { alsSicherung, ausSicherung, PROBEN, status } from '../kern/lernstand';
 import { tagAus, tagText, tagVon } from '../kern/zeit';
@@ -191,7 +191,7 @@ export function standSeite(): Seite {
         h('p', {}, { nein: 'Offline-Betrieb ist in diesem Browser nicht möglich.', laedt: 'Die App wird für offline geladen …', bereit: 'Offline bereit. Du brauchst kein Internet mehr.' }[offlineStand()]),
         istInstalliert()
           ? h('p', {}, 'Auf dem Startbildschirm installiert.')
-          : (istApple() || kannInstallieren()) && verweis('App installieren', '#/installation', 'neben'),
+          : installationAnbieten() && verweis('App installieren', '#/installation', 'neben'),
         h('p', { class: 'leise' }, h('a', { href: 'lizenzen.txt', target: '_blank' }, 'Lizenzen der verwendeten Schriften und Bibliotheken')),
       ),
     ),
@@ -207,6 +207,24 @@ export function installation(): Seite {
     return s;
   };
   const apple = istApple();
+  const wegOhneApple = h('div', {});
+  // Chrome meldet die Möglichkeit zu installieren oft erst einige Sekunden nach dem Öffnen
+  const auffrischen = () =>
+    wegOhneApple.replaceChildren(
+      kannInstallieren()
+        ? knopf('App installieren', async () => {
+            await installieren();
+            location.hash = '#/heute';
+          }, 'hell')
+        : h(
+            'ol',
+            {},
+            h('li', {}, bild('M12 5v.01M12 12v.01M12 19v.01'), h('span', {}, 'Öffne die Seite in Chrome und tippe oben rechts auf die drei Punkte.')),
+            h('li', {}, bild('M5 4h14v16H5zM12 9v6M9 12h6'), h('span', {}, 'Wähle „Zum Startbildschirm hinzufügen“ oder „App installieren“.')),
+            h('li', {}, bild('M5 13l4 4 10-11'), h('span', {}, 'Tippe auf „Installieren“ und öffne die App vom Startbildschirm.')),
+          ),
+    );
+  auffrischen();
   el.append(
     kopf('Installieren', '#/heute'),
     h('h2', {}, 'Hol die App auf deinen Startbildschirm.'),
@@ -218,7 +236,7 @@ export function installation(): Seite {
         { class: 'wahlfrage' },
         apple
           ? 'So bleibt dein Lernstand erhalten. Im Browser darf Safari ihn nach sieben Tagen ohne Nutzung löschen. Installiere, bevor du mit dem Üben beginnst, denn der Stand zieht nicht mit um.'
-          : 'Dann startet sie wie jede andere App, auch ohne Internet.',
+          : 'Dann startest du sie direkt vom Startbildschirm. Offline läuft sie auch im Browser, sobald sie einmal geladen ist.',
       ),
       apple &&
         h(
@@ -228,15 +246,9 @@ export function installation(): Seite {
           h('li', {}, bild('M5 4h14v16H5zM12 9v6M9 12h6'), h('span', {}, 'Wähle weiter unten „Zum Home-Bildschirm“. Der Schalter „Als Web-App öffnen“ bleibt an, falls er erscheint.')),
           h('li', {}, bild('M5 13l4 4 10-11'), h('span', {}, 'Tippe auf „Hinzufügen“ und öffne die App vom Home-Bildschirm.')),
         ),
-      !apple &&
-        (kannInstallieren()
-          ? knopf('App installieren', async () => {
-              await installieren();
-              location.hash = '#/heute';
-            }, 'hell')
-          : h('p', {}, 'Öffne das Menü deines Browsers und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.')),
+      !apple && wegOhneApple,
       verweis(apple ? 'Erst einmal ohne ansehen' : 'Später', '#/heute', 'hell'),
     ),
   );
-  return { titel: 'Installieren', el };
+  return { titel: 'Installieren', el, ende: beiAenderung(auffrischen) };
 }
