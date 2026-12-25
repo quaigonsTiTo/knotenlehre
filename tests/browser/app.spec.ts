@@ -88,22 +88,29 @@ test('freies Üben: nach dem zweiten Fehlversuch erscheint die Lösung', async (
   expect((await gespeichert(page)).at(-1)).toMatchObject({ uebung: 'legen', gelungen: false });
 });
 
-test('Stufe 2: mitmachen, geführt legen, danach steht die Probe an', async ({ page }) => {
-  await oeffnen(page, 'knoten/palstek/mitmachen');
+test('erst am Bildschirm legen, ohne Tau weiterüben, dann am Tau knüpfen', async ({ page }) => {
+  await oeffnen(page, 'heute', [ereignis(0.1, 'vorfuehrung')]);
+  await page.getByRole('link', { name: 'Palstek legen' }).click();
+  await ziehen(page);
+  for (let k = 0; k < kr.length; k++) if (!kr[k].oben) await antippen(page, k);
+  await page.getByRole('button', { name: 'Prüfen' }).click();
+  await page.getByRole('button', { name: 'Festziehen' }).click();
+  await page.getByRole('link', { name: 'Ohne Tau weiterüben' }).click();
+  await expect(page.getByText('Welchen Knoten nimmst du?')).toBeVisible();
+
+  // „Heute“ schlägt das Tau vor und bietet den Weg ohne Tau an
+  await page.goto('./#/heute');
+  await expect(page.getByRole('link', { name: /Kein Tau zur Hand/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Palstek am Tau knüpfen' }).click();
   for (const runde of [1, 2]) {
     for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Weiter', exact: true }).click();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     await page.getByRole('button', { name: 'Ja, geschafft' }).click();
     if (runde === 1) await page.getByRole('button', { name: 'Weiter mit Runde 2' }).click();
   }
-  await page.getByRole('link', { name: 'Palstek geführt legen' }).click();
-  await ziehen(page);
-  for (let k = 0; k < kr.length; k++) if (!kr[k].oben) await antippen(page, k);
-  await page.getByRole('button', { name: 'Prüfen' }).click();
-  await page.getByRole('button', { name: 'Festziehen' }).click();
-  await expect(page.locator('.feld')).toContainText('Stufe 2 ist geschafft');
+  await expect(page.locator('.feld')).toContainText('zählen auch Proben am Tau');
   await page.goto('./#/knoten/palstek');
-  await expect(page.locator('main')).toContainText('0 von 3 Proben am Tau');
+  await expect(page.locator('main')).toContainText('0 von 3 bestanden');
 });
 
 test('Probe am Tau: Fehlerbild zählt als misslungen, richtige Probe wird gezählt', async ({ page }) => {

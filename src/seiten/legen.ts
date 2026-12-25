@@ -1,4 +1,4 @@
-// Legen am Bildschirm, geführt (Stufe 2) und frei (Stufe 3), mit Bewertung und Lösung
+// Legen am Bildschirm, geführt (Stufe 2) und frei (Stufe 4), mit Bewertung und Lösung
 import { Legeflaeche } from '../ansicht/legen';
 import type { Katalogeintrag } from '../daten/knoten';
 import type { Knoten } from '../daten/typen';
@@ -162,7 +162,7 @@ export function legen(e: Katalogeintrag & { knoten: Knoten }, { gefuehrt, wahlRi
                   flaeche.neu();
                   verbessern();
                 }),
-                verweis('Schritte noch einmal ansehen', `#/knoten/${k.id}/mitmachen`, 'neben'),
+                verweis('Schritte noch einmal ansehen', `#/knoten/${k.id}/vorfuehrung`, 'neben'),
               ]
             : [
                 knopf('Selbst verbessern', verbessern),

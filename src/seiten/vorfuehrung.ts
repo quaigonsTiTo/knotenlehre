@@ -1,4 +1,4 @@
-// Stufe 1: einmal zügig, einmal langsam ansehen, dann selbst das Tau nehmen
+// Stufe 1: einmal zügig, einmal langsam ansehen, dann selbst am Bildschirm legen
 import { abspielen } from '../ansicht/abspielen';
 import { Buehne } from '../ansicht/buehne';
 import type { Katalogeintrag } from '../daten/knoten';
@@ -48,7 +48,7 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
       if (laeuft) spielen(t);
     },
   );
-  const mitmachen = verweis('Tau nehmen und mitmachen', `#/knoten/${k.id}/mitmachen`, 'neben');
+  const selbst = verweis('Selbst am Bildschirm legen', `#/knoten/${k.id}/gefuehrt`, 'neben');
 
   const zeigen = () => {
     buehne.zeige(k, t, spiegeln);
@@ -109,8 +109,8 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
       }, 1200);
       stopp = () => clearTimeout(pause);
     } else if (durchlaeufe >= 2) {
-      mitmachen.classList.replace('neben', 'haupt');
-      text.textContent = 'Zuschauen allein täuscht. Nimm jetzt dein Tau und mach mit.';
+      selbst.classList.replace('neben', 'haupt');
+      text.textContent = 'Zuschauen allein täuscht. Leg ihn jetzt selbst.';
     }
   };
 
@@ -128,7 +128,7 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
   };
 
   buehne.zeige(k, t, spiegeln);
-  if (verlauf(k.id).vorfuehrungen >= 2) mitmachen.classList.replace('neben', 'haupt');
+  if (verlauf(k.id).vorfuehrungen >= 2) selbst.classList.replace('neben', 'haupt');
 
   return {
     titel: `${e.name} ansehen`,
@@ -158,7 +158,7 @@ export function vorfuehrung(e: Katalogeintrag & { knoten: Knoten }): Seite {
         h('div', { class: 'schrittbalken', role: 'group', 'aria-label': 'Schritte' }, ...balken),
         text,
         h('div', { class: 'spielzeile' }, start, tempowahl.el),
-        mitmachen,
+        selbst,
       ),
     ),
     ende: () => {

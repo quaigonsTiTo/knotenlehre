@@ -1,4 +1,4 @@
-// Stufe 2: am echten Tau mitmachen. Die Hilfen verschwinden in drei Runden.
+// Stufe 3: am echten Tau mitmachen. Die Hilfen verschwinden in drei Runden.
 import { abspielen, wenigBewegung } from '../ansicht/abspielen';
 import { Buehne } from '../ansicht/buehne';
 import type { Katalogeintrag } from '../daten/knoten';
@@ -171,9 +171,9 @@ export function mitmachen(e: Katalogeintrag & { knoten: Knoten }): Seite {
     const text = {
       1: 'Runde 1 ist geschafft. Lös den Knoten und knüpf ihn noch einmal, jetzt nur mit Bildern und Merkhilfe.',
       2: v.gefuehrt
-        ? 'Runde 2 ist geschafft. In Runde 3 siehst du nur noch das fertige Bild.'
+        ? 'Runde 2 ist geschafft. In Runde 3 siehst du nur noch das fertige Bild. Ab jetzt zählen auch Proben am Tau.'
         : 'Runde 2 ist geschafft. In Runde 3 siehst du nur noch das fertige Bild. Du kannst auch gleich am Bildschirm legen.',
-      3: v.gefuehrt ? 'Du knüpfst ihn ohne Anleitung. Stufe 2 ist geschafft.' : 'Du knüpfst ihn ohne Anleitung. Jetzt noch einmal am Bildschirm legen.',
+      3: v.gefuehrt ? 'Du knüpfst ihn ohne Anleitung. Jetzt zählen die Proben am Tau.' : 'Du knüpfst ihn ohne Anleitung. Jetzt noch einmal am Bildschirm legen.',
     }[runde];
     const naechste = runde < 3 ? ((runde + 1) as Runde) : null;
     const titel = h('h2', { tabindex: -1 }, 'Geschafft');
