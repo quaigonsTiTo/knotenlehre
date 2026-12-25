@@ -1,0 +1,158 @@
+import { expect, test, type Page } from '@playwright/test';
+import { palstek } from '../../src/daten/palstek';
+import { kreuzungen, type Kurve } from '../../src/kern/kurve';
+
+const kurve = palstek.kurve;
+const kr = kreuzungen(kurve);
+
+const ereignis = (tageHer: number, uebung: string, rest = {}) => ({
+  zeit: new Date(Date.now() - tageHer * 86_400_000).toISOString(),
+  knoten: 'palstek',
+  uebung,
+  gelungen: true,
+  fassung: 1,
+  ...rest,
+});
+const STUFE2 = [ereignis(2.1, 'vorfuehrung'), ereignis(2.05, 'mitmachen', { runde: 2 }), ereignis(2, 'gefuehrt')];
+
+/** Öffnet die App mit einem vorbereiteten Stand. Ohne 3D, das ist hier langsam. */
+async function oeffnen(page: Page, pfad: string, ereignisse: unknown[] = [], darstellung = '2d') {
+  await page.addInitScript(
+    ([e, d]) => {
+      if (!localStorage.getItem('knotenlehre'))
+        localStorage.setItem('knotenlehre', JSON.stringify({ ereignisse: e, einstellungen: { darstellung: d } }));
+    },
+    [ereignisse, darstellung] as const,
+  );
+  await page.goto(`./#/${pfad}`);
+}
+const gespeichert = (page: Page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('knotenlehre')!).ereignisse as { uebung: string; gelungen: boolean }[]);
+
+/** Umrechnung wie in der App: 6,6 Einheiten breit, 8 hoch, Mitte bei y = 1,25 */
+async function flaeche(page: Page) {
+  const r = (await page.locator('.legeflaeche').boundingBox())!;
+  const s = Math.min(r.width / 6.6, r.height / 8);
+  return (x: number, y: number) => [r.x + r.width / 2 + x * s, r.y + r.height / 2 - (y - 1.25) * s] as const;
+}
+
+/** Zieht das Tau in einem Zug auf dem Weg der Vorlage */
+async function ziehen(page: Page, p: Kurve = kurve) {
+  const ort = await flaeche(page);
+  await page.mouse.move(...ort(p[11][0], p[11][1]));
+  await page.mouse.down();
+  // Die ersten 8 Bildpunkte zählen als Antippen: kurz ausholen und an den Anfang zurück
+  await page.mouse.move(...ort(p[11][0] + 0.5, p[11][1]));
+  await page.mouse.move(...ort(p[11][0], p[11][1]));
+  for (let i = 12; i < p.length; i += 2) await page.mouse.move(...ort(p[i][0], p[i][1]));
+  await page.mouse.up();
+}
+const antippen = async (page: Page, k: number) => {
+  const ort = await flaeche(page);
+  // Der Zug beginnt um das Ausholen versetzt
+  await page.mouse.click(...ort(kr[k].x - versatz, kr[k].y));
+};
+const versatz = 0.5;
+
+test('freies Üben: falsch wählen, legen, verbessern, richtig', async ({ page }) => {
+  await oeffnen(page, 'ueben', STUFE2);
+  await page.locator('.aufgabe button:not(:has-text("Palstek"))').first().click();
+  await expect(page.getByRole('status')).toContainText('Hier passt er nicht');
+  await page.getByRole('button', { name: 'Palstek' }).click();
+  await ziehen(page);
+
+  // Alles oben gelegt: Der Weg stimmt, die unteren Kreuzungen fehlen noch
+  await page.getByRole('button', { name: 'Prüfen' }).click();
+  await expect(page.getByRole('heading', { name: 'Noch nicht' })).toBeVisible();
+  await expect(page.locator('.feld')).toContainText('3 weiß eingekreisten Stellen');
+  await page.getByRole('button', { name: 'Selbst verbessern' }).click();
+  for (let k = 0; k < kr.length; k++) if (!kr[k].oben) await antippen(page, k);
+  await page.getByRole('button', { name: 'Prüfen' }).click();
+  await expect(page.getByRole('heading', { name: 'Richtig', exact: true })).toBeVisible();
+  await expect(page.locator('.feld')).toContainText('erst im zweiten Anlauf gewählt');
+  await page.getByRole('button', { name: 'Festziehen' }).click();
+  await page.getByRole('link', { name: 'Jetzt am Tau' }).click();
+  await expect(page.getByRole('heading', { name: 'Knüpf den Palstek' })).toBeVisible();
+  expect((await gespeichert(page)).at(-1)).toMatchObject({ uebung: 'legen', gelungen: true, wahl: false, hilfe: false });
+});
+
+test('freies Üben: nach dem zweiten Fehlversuch erscheint die Lösung', async ({ page }) => {
+  await oeffnen(page, 'ueben', STUFE2);
+  await page.getByRole('button', { name: 'Palstek' }).click();
+  await ziehen(page, kurve.slice(0, 150));
+  await page.getByRole('button', { name: 'Prüfen' }).click();
+  await expect(page.locator('.feld')).toContainText('noch nicht fertig');
+  await page.getByRole('button', { name: 'Selbst verbessern' }).click();
+  await page.getByRole('button', { name: 'Prüfen' }).click();
+  await expect(page.getByRole('button', { name: 'Lösung' })).toHaveAttribute('aria-pressed', 'true');
+  expect((await gespeichert(page)).at(-1)).toMatchObject({ uebung: 'legen', gelungen: false });
+});
+
+test('Stufe 2: mitmachen, geführt legen, danach steht die Probe an', async ({ page }) => {
+  await oeffnen(page, 'knoten/palstek/mitmachen');
+  for (const runde of [1, 2]) {
+    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+    await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+    await page.getByRole('button', { name: 'Ja, geschafft' }).click();
+    if (runde === 1) await page.getByRole('button', { name: 'Weiter mit Runde 2' }).click();
+  }
+  await page.getByRole('link', { name: 'Palstek geführt legen' }).click();
+  await ziehen(page);
+  for (let k = 0; k < kr.length; k++) if (!kr[k].oben) await antippen(page, k);
+  await page.getByRole('button', { name: 'Prüfen' }).click();
+  await page.getByRole('button', { name: 'Festziehen' }).click();
+  await expect(page.locator('.feld')).toContainText('Stufe 2 ist geschafft');
+  await page.goto('./#/knoten/palstek');
+  await expect(page.locator('main')).toContainText('0 von 3 Proben am Tau');
+});
+
+test('Probe am Tau: Fehlerbild zählt als misslungen, richtige Probe wird gezählt', async ({ page }) => {
+  // Feste Reihenfolge der Vergleichsbilder: Bild A ist der richtige Knoten
+  await page.addInitScript(() => (Math.random = () => 0.5));
+  await oeffnen(page, 'knoten/palstek/probe', STUFE2);
+  await page.getByRole('button', { name: 'Fertig geknüpft' }).click();
+  await page.getByRole('button', { name: 'Bild B' }).click();
+  await expect(page.locator('main')).toContainText('außerhalb des großen Auges');
+  await page.getByRole('button', { name: 'Gleich noch einmal' }).click();
+  await page.getByRole('button', { name: 'Fertig geknüpft' }).click();
+  await page.getByRole('button', { name: 'Bild A' }).click();
+  const bestanden = page.getByRole('button', { name: 'Probe bestanden' });
+  await expect(bestanden).toBeDisabled();
+  for (const k of await page.getByRole('checkbox').all()) await k.check();
+  await bestanden.click();
+  await expect(page.locator('main')).toContainText('1 von 3 Proben am Tau sind bestanden');
+  expect((await gespeichert(page)).slice(-2).map((e) => e.gelungen)).toEqual([false, true]);
+});
+
+test('Sicherung lässt sich herunterladen und auf einem anderen Gerät laden', async ({ page, browser }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }));
+  await oeffnen(page, 'stand', STUFE2);
+  const laden = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Stand sichern' }).click();
+  const datei = await laden;
+  expect(datei.suggestedFilename()).toMatch(/^Knotenstand_\d{4}-\d\d-\d\d\.txt$/);
+
+  const anderes = await (await browser.newContext()).newPage();
+  await oeffnen(anderes, 'stand');
+  await anderes.locator('input[type=file]').setInputFiles(await datei.path());
+  await expect(anderes.getByRole('status')).toHaveText('Geladen. 3 Übungen sind dazugekommen.');
+  await anderes.locator('input[type=file]').setInputFiles({ name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('Hallo') });
+  await expect(anderes.getByRole('status')).toContainText('keine Sicherung');
+  expect(await gespeichert(anderes)).toHaveLength(3);
+});
+
+test('läuft nach dem ersten Laden ohne Internet, auch in 3D', async ({ page, context }) => {
+  await oeffnen(page, 'zeitplan', STUFE2, '3d');
+  await page.goto('./#/stand');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.goto('./#/heute');
+  await expect(page.locator('main')).toContainText('Offline bereit');
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Palstek' })).toBeVisible();
+  await expect(page.locator('.held canvas')).toBeVisible();
+  await page.goto('./#/knoten/palstek/vorfuehrung');
+  await expect(page.locator('.buehne.drehbar canvas')).toBeVisible();
+  await page.goto('./#/zeitplan');
+  await expect(page.locator('main')).toContainText('Törnbeginn');
+});

@@ -1,0 +1,129 @@
+import { knotenbild } from '../ansicht/buehne';
+import { eintrag, KATALOG } from '../daten/knoten';
+import { istApple, istInstalliert, kannInstallieren, offlineStand } from '../geraet';
+import { anstehend, prognose, type Aufgabe } from '../kern/lernplan';
+import { PROBEN, status } from '../kern/lernstand';
+import { tagAus, tagText } from '../kern/zeit';
+import { einstellungen, eintraege, ereignisse, gesichert, heute, speicherbar, termine, verlauf } from '../stand';
+import { h, navigation, standzeichen, verweis, zeichen, zeile, type Seite } from '../ui';
+import { datumMitAm } from './probe';
+
+const ZAHLWORT = ['erste', 'zweite', 'dritte'];
+const SICHERUNG_NACH_TAGEN = 14;
+
+function ansage({ id, uebung }: Aufgabe): { text: string; knopf: string; ziel: string } {
+  const { name } = eintrag(id)!;
+  const v = verlauf(id);
+  switch (uebung) {
+    case 'vorfuehrung':
+      return { text: 'Sieh ihn dir erst an, dann machst du am Tau mit.', knopf: `${name} ansehen`, ziel: `#/knoten/${id}/vorfuehrung` };
+    case 'mitmachen':
+      return { text: 'Nimm dein Tau und mach Schritt für Schritt mit.', knopf: `${name} mitmachen`, ziel: `#/knoten/${id}/mitmachen` };
+    case 'gefuehrt':
+      return { text: 'Am Tau klappt er. Leg ihn jetzt am Bildschirm.', knopf: `${name} legen`, ziel: `#/knoten/${id}/gefuehrt` };
+    case 'probe': {
+      const nr = v.bestanden.length;
+      const text =
+        status(v) === 'Sitzt'
+          ? 'Zeit zum Auffrischen.'
+          : nr < PROBEN
+            ? `Heute ist deine ${ZAHLWORT[nr]} Probe am Tau dran.`
+            : 'Heute ist wieder eine Probe am Tau dran.';
+      return { text, knopf: `${name} üben`, ziel: '#/ueben' };
+    }
+  }
+}
+
+export function prognosetext(): { satz: string; dazu: string } | null {
+  const e = eintraege();
+  const toern = tagAus(termine().toernbeginn);
+  const p = prognose(e, ereignisse(), heute(), toern);
+  // Solange nicht alle Knoten gebaut sind, nennt die Prognose nur die vorhandenen
+  const alle = e.length === KATALOG.length;
+  const wer = alle ? 'Alle acht Knoten sitzen' : `${e.map(({ id }) => eintrag(id)!.name).join(', ')} ${e.length > 1 ? 'sitzen' : 'sitzt'}`;
+  switch (p.art) {
+    case 'frueh':
+      return null;
+    case 'pause':
+      return { satz: 'Zwei Wochen Pause. Steig heute wieder ein.', dazu: 'Ein neuer Termin erscheint, sobald du wieder übst.' };
+    case 'fertig':
+      return { satz: `${wer}.`, dazu: 'Bis zum Törn genügt es, alle zwei Wochen aufzufrischen.' };
+    case 'termin': {
+      const satz = p.tag === null ? 'Bei diesem Tempo ist noch kein Termin abzusehen.' : `${wer} voraussichtlich am ${tagText(p.tag, heute())}.`;
+      const dazu =
+        p.fehlen === undefined
+          ? toern === null
+            ? 'Geschätzt aus deinen letzten zwei Wochen.'
+            : 'Das reicht bis zum Törn.'
+          : p.fehlen === null
+            ? 'Bis zum Törn reicht es rechnerisch nicht mehr. Üb trotzdem weiter, der Kapitän zeigt dir den Rest an Bord.'
+            : `Bis zum Törn ${p.fehlen === 1 ? 'fehlt dir eine Übung' : `fehlen dir ${p.fehlen} Übungen`} pro Woche.`;
+      return { satz: satz.replace('am heute', 'heute').replace('am morgen', 'morgen'), dazu };
+    }
+  }
+}
+
+export function heuteSeite(): Seite {
+  const liste = anstehend(eintraege(), heute());
+  const [dran, ...rest] = liste;
+  const id = dran?.id ?? eintraege()[0].id;
+  const e = eintrag(id)!;
+  const naechste = eintraege()
+    .map(({ verlauf: v }) => v.faellig)
+    .filter((f): f is number => f !== null)
+    .sort((a, b) => a - b)[0];
+  const a = dran
+    ? ansage(dran)
+    : { text: `Heute steht nichts an. Nächste Probe ${datumMitAm(naechste)}.`, knopf: 'Trotzdem frei üben', ziel: '#/ueben' };
+
+  const hinweise: Node[] = [];
+  if (!speicherbar)
+    hinweise.push(h('p', { class: 'kasten' }, 'Dieser Browser speichert deinen Stand nicht. Öffne die App in einem normalen Fenster, nicht im privaten Modus.'));
+  if (!istInstalliert() && istApple())
+    hinweise.push(zeile(zeichen('geraet', 28), 'App installieren', 'Sonst kann Safari deinen Stand löschen', '#/installation'));
+  else if (!istInstalliert() && kannInstallieren())
+    hinweise.push(zeile(zeichen('geraet', 28), 'App installieren', 'Dann startet sie auch ohne Internet vom Startbildschirm', '#/installation'));
+  const grundlage = gesichert() ?? ereignisse()[0]?.zeit;
+  if (grundlage && (Date.now() - Date.parse(grundlage)) / 86_400_000 > SICHERUNG_NACH_TAGEN)
+    hinweise.push(zeile(zeichen('sichern', 28), 'Stand sichern', gesichert() ? 'Letzte Sicherung ist über zwei Wochen alt' : 'Noch nie gesichert', '#/stand'));
+
+  const p = prognosetext();
+  return {
+    titel: 'Heute',
+    el: h(
+      'div',
+      { class: 'blatt mitnav' },
+      h(
+        'section',
+        { class: 'held' },
+        knotenbild(
+          e.knoten!.kurve,
+          `${e.name} aus hellem Tau, das lose Ende ist rot`,
+          { dreh: 0.35, neig: 0.12, roll: -0.45, zoom: 1.05, x: -0.15, y: 0.95 },
+          einstellungen().linkshaendig,
+        ),
+        h('div', { class: 'heldtext' }, h('h1', { tabindex: -1 }, e.name), h('p', {}, a.text)),
+        verweis(a.knopf, a.ziel, 'hell'),
+      ),
+      h(
+        'main',
+        { class: 'liste' },
+        ...hinweise,
+        h('h2', { class: 'zwischentitel' }, rest.length ? 'Danach' : 'Außerdem'),
+        ...rest.slice(0, 2).map((r) => {
+          const b = ansage(r);
+          return zeile(standzeichen(status(verlauf(r.id))), eintrag(r.id)!.name, b.text, b.ziel);
+        }),
+        zeile(zeichen('knoten', 28), 'Frei üben', 'Zufällige Aufgabe, jederzeit', '#/ueben'),
+        h(
+          'p',
+          { class: 'leise' },
+          p?.satz ?? 'Beginne spätestens sechs Wochen vor dem Törn. Früher geht jederzeit.',
+        ),
+        offlineStand() !== 'nein' &&
+          h('p', { class: 'leise' }, offlineStand() === 'bereit' ? 'Offline bereit' : 'Wird für offline geladen …'),
+      ),
+      navigation('heute'),
+    ),
+  };
+}
