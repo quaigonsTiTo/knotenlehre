@@ -1,7 +1,7 @@
 // Fläche, auf der man das Tau mit dem Finger legt
 import type { Knoten } from '../daten/typen';
 import { pruefer, type Urteil } from '../kern/bewertung';
-import { alleKreuzungen, pruefeKlampe, ueberDemFuss } from '../kern/klampe';
+import { alleKreuzungen, imFuss, pruefeKlampe, ueberDemFuss } from '../kern/klampe';
 import { gespiegelt, type Kreuzung, type Kurve, type Punkt } from '../kern/kurve';
 import { Zeichnung } from './zeichnung';
 
@@ -50,6 +50,7 @@ export class Legeflaeche {
     this.vorlageKr = alleKreuzungen(this.vorlage, k.bauteil);
     this.pruefe = k.bauteil ? (_, kr) => pruefeKlampe(kr, o.spiegeln) : pruefer({ kurve, fehler: k.fehlerfassungen });
     if (k.ausschnitt) this.z.ausschnitt = k.ausschnitt;
+    if (k.bauteil) this.z.ausgenommen = imFuss;
     this.el.className = 'buehne legeflaeche';
     this.el.setAttribute('role', 'img');
     this.el.setAttribute('aria-label', 'Zeichenfläche: Mit dem Finger ziehen, um das lose Ende zu legen');
@@ -178,7 +179,7 @@ export class Legeflaeche {
     if (this.k.bauteil) z.klampe();
     if (this.loesung) {
       z.tau(this.vorlage, this.vorlageKr, { faerben: true });
-      z.beschriften(this.vorlage, this.vorlageKr.filter((c) => !ueberDemFuss(c)));
+      z.beschriften(this.vorlage, this.vorlageKr);
       return;
     }
     if (this.o.weg) z.weg(this.vorlage.slice(this.fortschritt()), this.k.bauteil);
@@ -186,9 +187,9 @@ export class Legeflaeche {
     z.tau(this.p, alle, { faerben: true });
     if (!this.gesperrt) z.griff(this.p[this.p.length - 1], this.oben);
     for (const m of this.marken) z.marke(m);
-    // An einer Fehlerstelle erscheint das Schild immer
+    // An einer Fehlerstelle erscheint das Schild immer, außer über dem Fuß der Klampe. Dort genügt der Kreis.
     const markiert = (c: Kreuzung) => this.marken.some((m) => Math.hypot(m[0] - c.x, m[1] - c.y) < 0.05);
-    const sichtbar = (this.o.schilder ? alle : alle.filter(markiert)).filter((c) => !ueberDemFuss(c));
+    const sichtbar = this.o.schilder ? alle : alle.filter(markiert);
     if (sichtbar.length) z.beschriften(this.p, sichtbar);
     else z.schilderLoeschen();
   }

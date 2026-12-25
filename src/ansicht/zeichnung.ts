@@ -47,6 +47,8 @@ export class Zeichnung {
   private zoom = 1;
   private mitteY = AUSSCHNITT.mitteY;
   ausschnitt = AUSSCHNITT;
+  /** Bereich ohne Schilder und ohne Farbe am Tau */
+  ausgenommen?: (x: number, y: number) => boolean;
 
   groesse(b: number, h: number) {
     const dichte = Math.min(devicePixelRatio || 1, 2);
@@ -173,7 +175,7 @@ export class Zeichnung {
     // Färbung läuft nach außen aus und endet auf halbem Weg zur Nachbarkreuzung
     const flecken: { t: number; vor: number; nach: number; oben: boolean }[] = [];
     if (faerben) {
-      const eigene = kr.filter((c) => !c.spitze).sort((a, b) => a.e - b.e);
+      const eigene = kr.filter((c) => !c.spitze && !this.ausgenommen?.(c.x, c.y)).sort((a, b) => a.e - b.e);
       eigene.forEach((c, m) => {
         const weite = 0.62 / jePunkt(c.e);
         flecken.push({
@@ -183,6 +185,22 @@ export class Zeichnung {
           oben: c.oben,
         });
       });
+      // Am Rand des ausgenommenen Bereichs endet die Farbe
+      const { ausgenommen } = this;
+      if (ausgenommen)
+        for (const f of flecken) {
+          const frei = (weite: number, sinn: number) => {
+            for (let d = 0; d < weite; d += 0.1) {
+              const t = Math.max(0, Math.min(n, f.t + sinn * d));
+              const i = Math.min(n - 1, Math.floor(t));
+              const [a, b] = [p[i], p[i + 1]];
+              if (ausgenommen(a[0] + (b[0] - a[0]) * (t - i), a[1] + (b[1] - a[1]) * (t - i))) return d;
+            }
+            return weite;
+          };
+          f.vor = frei(f.vor, -1);
+          f.nach = frei(f.nach, 1);
+        }
     }
 
     g.lineJoin = 'round';
@@ -289,8 +307,9 @@ export class Zeichnung {
   }
 
   /** Schilder „oben“ und „unten“. Ein Platz wird gesucht und dann beibehalten, damit nichts springt. */
-  beschriften(p: Kurve, kr: Kreuzung[]) {
+  beschriften(p: Kurve, alle: Kreuzung[]) {
     const { g, b, h } = this;
+    const kr = alle.filter((c) => !this.ausgenommen?.(c.x, c.y));
     const alt = this.schilder;
     const vergeben = new Set<Schild>();
     const punkte = p.map((q) => this.bild(q));
@@ -306,6 +325,11 @@ export class Zeichnung {
       y < h - SCHILD.h / 2 - 3 &&
       !neu.some((o) => Math.abs(o.x - x) < SCHILD.b + 3 && Math.abs(o.y - y) < SCHILD.h + 3);
 
+    const [mx, my] = this.bild([0, 0]);
+    // Ragt das Schild in den ausgenommenen Bereich?
+    const verdeckt = (x: number, y: number) =>
+      [-1, 0, 1].some((u) => [-1, 0, 1].some((v) => this.ausgenommen?.((x + (u * SCHILD.b) / 2 - mx) / this.s, (my - y - (v * SCHILD.h) / 2) / this.s)));
+
     kr.forEach((k, m) => {
       const c = orte[m];
       const bisher = alt.find((o) => !vergeben.has(o) && Math.hypot(o.c[0] - c[0], o.c[1] - c[1]) < 10);
@@ -313,7 +337,7 @@ export class Zeichnung {
         vergeben.add(bisher);
         const x = c[0] + bisher.x - bisher.c[0];
         const y = c[1] + bisher.y - bisher.c[1];
-        if (frei(x, y) && !orte.some((q) => nah(q, x, y, 4))) {
+        if (frei(x, y) && !verdeckt(x, y) && !orte.some((q) => nah(q, x, y, 4))) {
           neu.push({ x, y, c, k });
           return;
         }
@@ -326,6 +350,7 @@ export class Zeichnung {
           const y = c[1] + Math.sin((a * Math.PI) / 8) * d * 0.85;
           if (!frei(x, y)) continue;
           let q = d * 0.5;
+          if (verdeckt(x, y)) q += 1000;
           for (const z of punkte) if (nah(z, x, y, 6)) q += 6;
           for (const z of orte) if (nah(z, x, y, 8)) q += 200;
           if (nah(ende, x, y, 16)) q += 60;
