@@ -247,6 +247,7 @@ export function standSeite(): Seite {
         istInstalliert()
           ? h('p', {}, 'Auf dem Startbildschirm installiert.')
           : installationAnbieten() && verweis('App installieren', '#/installation', 'neben'),
+        h('p', { class: 'leise' }, h('a', { href: 'https://github.com/quaigonsTiTo/knotenlehre/blob/main/LICENSE.md', target: '_blank', rel: 'noopener' }, 'Lizenz für Knotenlehre')),
         h('p', { class: 'leise' }, h('a', { href: 'lizenzen.txt', target: '_blank' }, 'Lizenzen der verwendeten Schriften und Bibliotheken')),
       ),
     ),
